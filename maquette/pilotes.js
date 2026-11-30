@@ -55,9 +55,9 @@
     const x = i => L + i * (W - L - R) / (pts.length - 1), y = v => T + (H - T - B) * (1 - (v - min) / (max - min || 1));
     const line = pts.map((p, i) => `${x(i)},${y(p[1])}`).join(" ");
     return `<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Points cumulés">
-      <polygon points="${x(0)},${y(min)} ${line} ${x(pts.length - 1)},${y(min)}" fill="rgba(230,255,0,.12)"/>
-      <polyline points="${line}" fill="none" stroke="#E6FF00" stroke-width="3" stroke-linejoin="round"/>
-      ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p[1])}" r="${i === pts.length - 1 ? 5 : 3}" fill="#E6FF00"/><text x="${x(i)}" y="${H - 6}" text-anchor="middle">M${p[0]}</text>`).join("")}
+      <polygon points="${x(0)},${y(min)} ${line} ${x(pts.length - 1)},${y(min)}" style="fill: rgba(var(--accent-rgb), .12)"/>
+      <polyline points="${line}" fill="none" style="stroke: var(--accent)" stroke-width="3" stroke-linejoin="round"/>
+      ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p[1])}" r="${i === pts.length - 1 ? 5 : 3}" style="fill: var(--accent)"/><text x="${x(i)}" y="${H - 6}" text-anchor="middle">M${p[0]}</text>`).join("")}
       <text x="${x(pts.length - 1) + 10}" y="${y(pts[pts.length - 1][1]) + 5}" class="end">${G.num(pts[pts.length - 1][1])}</text></svg>`;
   }
   function renderDetail(id) {

@@ -8,7 +8,7 @@
      inscrire  → formulaire « Rejoindre » (onglet privé _Inscriptions)
    Actions admin (Worker gtqc-admin, derrière Cloudflare Access ; courriel dans _Admins) :
      etat, manche, resultats, penalites, vods, photo, photos, psn, pilote, engagement, grille,
-     remplacements, inscription, demande, demandeStatut, demandeCapture, demandeVoir, demandeMessage (onglets privés _Demandes et _Demandes_Messages), evenement, evenementImage, logo
+     remplacements, inscription, demande, demandeStatut, demandeCapture, demandeVoir, demandeMessage (onglets privés _Demandes et _Demandes_Messages), evenement, evenementImage, logo, couleurs
 
    Onglets dont le nom commence par « _ » : jamais publiés.
    Propriétés du script (Paramètres du projet → Propriétés du script) :
@@ -46,7 +46,7 @@ function router(e, corps) {
 
     const admin = adminDe(p.courriel);
     if (!admin) return { ok: false, erreur: 'admin' };
-    const actions = { etat, manche, resultats, penalites, vods, photo, photos, capture, psn, pilote, engagement, grille, remplacements, inscription, demande, demandeStatut, demandeCapture, demandeVoir, demandeMessage, evenement, evenementImage, logo };
+    const actions = { etat, manche, resultats, penalites, vods, photo, photos, capture, psn, pilote, engagement, grille, remplacements, inscription, demande, demandeStatut, demandeCapture, demandeVoir, demandeMessage, evenement, evenementImage, logo, couleurs };
     const f = actions[p.action];
     if (!f) return { ok: false, erreur: 'action' };
     if (f === etat) return etat(admin);
@@ -617,6 +617,20 @@ function logo(c) {
   }
   enregistrerLigne('Config', x => x.cle === 'logo_fond_fonce', { cle: 'logo_fond_fonce', valeur: url, description: "Logo du site sur fond foncé (vide = logo d'origine du site)" });
   return { ok: true, url, resume: url ? 'nouveau logo' : "logo d'origine" };
+}
+
+/* ---------- Couleurs du site (Config.theme_*) : responsable seulement ---------- */
+/** c.defaut : retour aux couleurs d'origine (valeurs vidées). Sinon accent, fond, bleu (#rrggbb), fin (date facultative), nom. */
+function couleurs(c, admin) {
+  if (!estResponsable(admin)) return { ok: false, erreur: 'responsable' };
+  const hex = v => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v) : '';
+  const v = c.defaut ? {} : { accent: hex(c.accent), fond: hex(c.fond), bleu: hex(c.bleu), fin: /^\d{4}-\d{2}-\d{2}$/.test(c.fin || '') ? c.fin : '', nom: String(c.nom || '').slice(0, 40) };
+  if (!c.defaut && (!v.accent || !v.fond || !v.bleu)) return { ok: false, erreur: 'champs' };
+  [['theme_accent', v.accent, "Couleur d'accent du site (vide = jaune d'origine)"], ['theme_fond', v.fond, 'Couleur de fond du site (vide = bleu nuit d\'origine)'],
+    ['theme_bleu', v.bleu, 'Bleu secondaire du site (vide = bleu GTQC)'], ['theme_fin', v.fin, 'Date de fin du thème (vide = sans fin) : ensuite, couleurs d\'origine'],
+    ['theme_nom', v.nom, 'Nom du thème choisi dans l\'admin']].forEach(([cle, valeur, description]) =>
+    enregistrerLigne('Config', x => x.cle === cle, { cle, valeur: valeur || '', description }));
+  return { ok: true, resume: c.defaut ? 'couleurs par défaut' : `${v.nom || 'thème'} ${v.accent} ${v.fond} ${v.bleu}${v.fin ? ' jusqu\'au ' + v.fin : ''}` };
 }
 
 function inscription(c) {

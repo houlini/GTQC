@@ -791,7 +791,50 @@
         <div class="adm-actions"><label class="btn ghost file">Choisir un logo…<input type="file" id="logoFichier" accept="image/png,image/webp,image/svg+xml" hidden></label>
           ${nouveau ? `<button type="button" class="btn" data-logopub>Publier ce logo</button><button type="button" class="lien" data-logoannule>Annuler</button>` : ""}
           ${actuel && !nouveau ? `<button type="button" class="btn ghost" data-logoorigine>Revenir au logo d'origine</button>` : ""}</div>
-      </div>`;
+      </div>
+      ${blocCouleurs()}`;
+  }
+  /* ---------- Site : couleurs (Config.theme_*), responsable seulement ---------- */
+  const THEMES_COUL = [
+    { nom: "Défaut", accent: "#E6FF00", fond: "#00162B", bleu: "#0048FF" },
+    { nom: "Noël", accent: "#FF5A5F", fond: "#0B2418", bleu: "#1F7A4D" },
+    { nom: "Halloween", accent: "#FF8A1F", fond: "#160B1F", bleu: "#7B2FBE" },
+    { nom: "Hiver", accent: "#8FD8FF", fond: "#0A1E33", bleu: "#3A6EA5" },
+    { nom: "Fête nationale", accent: "#FFFFFF", fond: "#001A3D", bleu: "#0055A4" },
+  ];
+  const lumiere = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+  const contraste = (a, b) => { const [x, y] = [lumiere(a), lumiere(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+  /** Les règles qui gardent le site lisible : texte blanc sur le fond, accent sur le fond, texte blanc sur le bleu. */
+  const verifCouleurs = c => [
+    ["Texte blanc sur le fond", contraste("#FFFFFF", c.fond), 10],
+    ["Accent sur le fond (titres, liens)", contraste(c.accent, c.fond), 4.5],
+    ["Texte blanc sur le bleu (étiquettes D2)", contraste("#FFFFFF", c.bleu), 4.5],
+  ].map(([lib, r, min]) => ({ lib, r, min, ok: r >= min }));
+  function blocCouleurs() {
+    const c0 = cfg(), resp = !!(ui.moi && ui.moi.responsable), def = THEMES_COUL[0];
+    const actuel = { accent: c0.theme_accent || def.accent, fond: c0.theme_fond || def.fond, bleu: c0.theme_bleu || def.bleu, fin: c0.theme_fin || "", nom: c0.theme_nom || (c0.theme_accent ? "Personnalisé" : "Défaut") };
+    const finie = actuel.fin && actuel.fin < new Date().toISOString().slice(0, 10);
+    const c = ui.coul || (ui.coul = { ...actuel });
+    const verif = verifCouleurs(c), ok = verif.every(v => v.ok);
+    const encre = lumiere(c.accent) > .3 ? c.fond : "#FFFFFF";
+    const change = ["accent", "fond", "bleu", "fin"].some(k => (c[k] || "").toUpperCase() !== (actuel[k] || "").toUpperCase());
+    return `<div class="adm-card"><h2>Couleurs</h2>
+      <p class="muted">Thème actuel sur le site : <b>${esc(finie ? "Défaut" : actuel.nom)}</b>${actuel.fin && !finie ? ` jusqu'au ${esc(actuel.fin)}, puis retour aux couleurs par défaut` : ""}${finie ? ` (le thème « ${esc(actuel.nom)} » a pris fin le ${esc(actuel.fin)})` : ""}. ${resp ? "Choisis un thème ou tes couleurs, vérifie l'aperçu, puis publie." : "Seul le responsable change les couleurs : propose un thème avec « Signaler »."}</p>
+      ${resp ? `<div class="seg themes">${THEMES_COUL.map(th => `<button type="button" data-theme="${esc(th.nom)}" aria-pressed="${c.nom === th.nom}">${esc(th.nom)}</button>`).join("")}</div>
+      <div class="adm-grid">
+        ${[["accent", "Accent (boutons, titres en couleur)"], ["fond", "Fond"], ["bleu", "Bleu secondaire (Division 2)"]].map(([k, l]) => `<label>${l}<span class="coul"><input type="color" data-coul="${k}" value="${esc(c[k])}"><code>${esc(c[k].toUpperCase())}</code></span></label>`).join("")}
+        <label>Jusqu'au (facultatif)<input type="date" data-coul="fin" value="${esc(c.fin || "")}"></label>
+      </div>` : ""}
+      <div class="apercu-theme" style="--a:${esc(c.accent)};--f:${esc(c.fond)};--b:${esc(c.bleu)};--ai:${esc(encre)}">
+        <span class="badge-a">Prochaine course</span><b class="t">Suzuka Circuit</b><span class="m">dimanche 1 novembre · 19 h 45</span>
+        <span class="tags"><span class="d1">D1</span><span class="d2">D2</span></span><span class="lien-a">Voir la manche ›</span><span class="pill-a">Voir les réglages</span>
+      </div>
+      ${resp ? `<ul class="verif-coul">${verif.map(v => `<li class="${v.ok ? "ok" : "non"}">${v.ok ? "Lisible" : "Pas assez lisible"} : ${esc(v.lib)} (${v.r.toFixed(1)} : 1, minimum ${v.min})</li>`).join("")}</ul>
+      <div class="adm-actions"><button type="button" class="btn" data-coulpub ${ok && change ? "" : "disabled"}>Publier les couleurs</button>
+        ${change ? `<button type="button" class="lien" data-coulannule>Annuler</button>` : ""}
+        ${c0.theme_accent ? `<button type="button" class="btn ghost" data-couldefaut>Revenir aux couleurs par défaut</button>` : ""}
+        ${!ok ? `<span class="warn-txt">Ajuste les couleurs : le site serait difficile à lire.</span>` : ""}</div>` : ""}
+    </div>`;
   }
   /** Réduit le logo à 264 px de haut en WebP : la transparence est gardée (pas de JPEG). */
   function preparerLogo(fichier) {
@@ -862,6 +905,7 @@
     if (t.id === "phSource") { ui.phSource = t.value; return; }
     if (t.id === "phFichiers" && t.files.length) { envoyerPhotos(t.files); return; }
     if (t.id === "luFichiers" && t.files.length) { lireCaptures(t.files); return; }
+    if (t.dataset.coul) { ui.coul = { ...ui.coul, [t.dataset.coul]: t.value, nom: t.dataset.coul === "fin" ? ui.coul.nom : "Personnalisé" }; return render(); }
     if (t.id === "logoFichier" && t.files.length) { preparerLogo(t.files[0]).then(l => { ui.logoNouveau = l; render(); }).catch(err => toast("Image illisible : " + err.message, "err")); t.value = ""; return; }
     if (t.id === "evImage" && t.files.length) { envoyerImageEvenement(t.files[0]); t.value = ""; return; }
     const ph = t.closest("[data-ph]");
@@ -918,6 +962,17 @@
     const d = t.dataset;
     if (d.guide) return $("g-" + d.guide).scrollIntoView({ behavior: "smooth" });
     if (d.aller) { tab = d.aller; history.replaceState(null, "", "#" + tab); scrollTo(0, 0); return render(); }
+    if (d.theme) { const th = THEMES_COUL.find(x => x.nom === d.theme); ui.coul = { ...th, fin: (ui.coul || {}).fin || "" }; return render(); }
+    if ("coulannule" in d) { ui.coul = null; return render(); }
+    if ("coulpub" in d) {
+      const c = ui.coul, defaut = THEMES_COUL[0];
+      const estDefaut = ["accent", "fond", "bleu"].every(k => c[k].toUpperCase() === defaut[k].toUpperCase()) && !c.fin;
+      if (!confirm(estDefaut ? "Remettre les couleurs par défaut sur le site ?" : `Publier le thème « ${c.nom || "Personnalisé"} » sur le site${c.fin ? " jusqu'au " + c.fin : ""} ?`)) return;
+      const r = await envoyer("couleurs", estDefaut ? { defaut: true } : { accent: c.accent, fond: c.fond, bleu: c.bleu, fin: c.fin || "", nom: c.nom || "Personnalisé" }, "Couleurs");
+      if (r.ok && !r.demo) { ui.coul = null; render(); }
+      return;
+    }
+    if ("couldefaut" in d) { if (confirm("Revenir aux couleurs par défaut du site ?")) { const r = await envoyer("couleurs", { defaut: true }, "Couleurs par défaut"); if (r.ok && !r.demo) { ui.coul = null; render(); } } return; }
     if ("logoannule" in d) { ui.logoNouveau = null; return render(); }
     if ("logopub" in d) {
       const r = await envoyer("logo", { data: ui.logoNouveau.data, mime: ui.logoNouveau.mime }, "Logo");

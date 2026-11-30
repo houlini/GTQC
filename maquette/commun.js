@@ -20,7 +20,26 @@ window.GT = (() => {
   const fmtLong = new Intl.DateTimeFormat("fr-CA", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const fmtShort = new Intl.DateTimeFormat("fr-CA", { day: "numeric", month: "short" });
   const fmtMon = new Intl.DateTimeFormat("fr-CA", { month: "short" });
-  const COLORS = ["#E6FF00", "#3D7BFF", "#3DDC97", "#FF8A3D", "#FF5FA2", "#A98BFF", "#5CE1E6", "#FFFFFF", "#FFD166", "#8BC34A"];
+  // ---------- Thème de couleurs (admin, onglet Site → Config.theme_accent / theme_fond / theme_bleu / theme_fin)
+  // Couleur absente ou invalide, ou date de fin passée : les couleurs par défaut de style.css restent.
+  const theme = (() => {
+    const hex = v => /^#[0-9a-f]{6}$/i.test(String(v || "").trim()) ? String(v).trim() : "";
+    const fin = String(cfg.theme_fin || "").slice(0, 10);
+    if (fin && fin < new Date().toISOString().slice(0, 10)) return {};
+    const t = { accent: hex(cfg.theme_accent), fond: hex(cfg.theme_fond), bleu: hex(cfg.theme_bleu) };
+    const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const lum = h => { const [r, g, b] = rgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+    const css = document.documentElement.style;
+    if (t.fond) { css.setProperty("--navy", t.fond); css.setProperty("--navy-rgb", rgb(t.fond).join(", ")); css.setProperty("--navy-2", `color-mix(in srgb, ${t.fond} 92%, #ffffff)`); }
+    if (t.accent) {
+      css.setProperty("--accent", t.accent); css.setProperty("--accent-rgb", rgb(t.accent).join(", "));
+      // Texte posé sur l'accent : le fond foncé ou le blanc, selon ce qui se lit le mieux
+      css.setProperty("--accent-ink", lum(t.accent) > .3 ? (t.fond || "#00162B") : "#ffffff");
+    }
+    if (t.bleu) { css.setProperty("--blue", t.bleu); css.setProperty("--blue-rgb", rgb(t.bleu).join(", ")); }
+    return t;
+  })();
+  const COLORS = [theme.accent || "#E6FF00","#3D7BFF", "#3DDC97", "#FF8A3D", "#FF5FA2", "#A98BFF", "#5CE1E6", "#FFFFFF", "#FFD166", "#8BC34A"];
   const num = v => String(Math.round(v * 10) / 10).replace(".", ",");
 
   // ---------- Drapeaux simplifiés (SVG)

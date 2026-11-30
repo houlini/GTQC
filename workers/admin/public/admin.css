@@ -157,3 +157,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .logo-fond { background: var(--navy); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 13px; }
 .logo-fond img { height: 88px; width: auto; display: block; }
 .logo-fond.petit img { height: 38px; }
+/* Site : couleurs */
+.themes { flex-wrap: wrap; }
+.coul { display: flex; align-items: center; gap: 10px; }
+.adm .coul input[type="color"] { width: 52px; height: 40px; padding: 2px; cursor: pointer; }
+.coul code { color: var(--ink); font-size: 13px; }
+.apercu-theme { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 20px; border-radius: 12px; background: var(--f); border: 1px solid rgba(255,255,255,.14); }
+.apercu-theme .t { color: #fff; font-size: 24px; font-weight: 800; width: 100%; }
+.apercu-theme .m { color: rgba(255,255,255,.62); width: 100%; margin-top: -8px; }
+.apercu-theme .badge-a { background: var(--a); color: var(--ai); font-size: 12px; font-weight: 700; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; }
+.apercu-theme .tags span { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 4px; margin-right: 6px; }
+.apercu-theme .d1 { background: var(--a); color: var(--ai); }
+.apercu-theme .d2 { background: var(--b); color: #fff; }
+.apercu-theme .lien-a { color: var(--a); font-weight: 600; }
+.apercu-theme .pill-a { background: var(--a); color: var(--ai); font-weight: 600; padding: 10px 22px; border-radius: 999px; }
+.verif-coul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; }
+.verif-coul .ok { color: var(--ok); }
+.verif-coul .non { color: var(--err); font-weight: 600; }

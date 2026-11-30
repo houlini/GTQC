@@ -25,6 +25,7 @@ const ACTIONS = {
   'POST /api/evenement': 'evenement',
   'POST /api/evenementImage': 'evenementImage',
   'POST /api/logo': 'logo',
+  'POST /api/couleurs': 'couleurs',
   'POST /api/demande/voir': 'demandeVoir',
 };
 const MAX_OCTETS = 200 * 1024;
