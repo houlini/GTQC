@@ -8,7 +8,7 @@
      inscrire  → formulaire « Rejoindre » (onglet privé _Inscriptions)
    Actions admin (Worker gtqc-admin, derrière Cloudflare Access ; courriel dans _Admins) :
      etat, manche, resultats, penalites, vods, photo, photos, psn, pilote, engagement, grille,
-     remplacements, inscription, demande, demandeStatut, demandeCapture, demandeVoir, demandeMessage (onglets privés _Demandes et _Demandes_Messages), evenement, evenementImage
+     remplacements, inscription, demande, demandeStatut, demandeCapture, demandeVoir, demandeMessage (onglets privés _Demandes et _Demandes_Messages), evenement, evenementImage, logo
 
    Onglets dont le nom commence par « _ » : jamais publiés.
    Propriétés du script (Paramètres du projet → Propriétés du script) :
@@ -46,7 +46,7 @@ function router(e, corps) {
 
     const admin = adminDe(p.courriel);
     if (!admin) return { ok: false, erreur: 'admin' };
-    const actions = { etat, manche, resultats, penalites, vods, photo, photos, capture, psn, pilote, engagement, grille, remplacements, inscription, demande, demandeStatut, demandeCapture, demandeVoir, demandeMessage, evenement, evenementImage };
+    const actions = { etat, manche, resultats, penalites, vods, photo, photos, capture, psn, pilote, engagement, grille, remplacements, inscription, demande, demandeStatut, demandeCapture, demandeVoir, demandeMessage, evenement, evenementImage, logo };
     const f = actions[p.action];
     if (!f) return { ok: false, erreur: 'action' };
     if (f === etat) return etat(admin);
@@ -600,6 +600,23 @@ function evenementImage(c) {
   const fichier = dossierPhotos().createFile(Utilities.newBlob(octets, c.mime, `evenement-${Date.now()}.${c.mime.split('/')[1].replace('jpeg', 'jpg')}`));
   fichier.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return { ok: true, url: 'https://lh3.googleusercontent.com/d/' + fichier.getId(), resume: fichier.getName() };
+}
+
+/* ---------- Logo du site (Config.logo_fond_fonce) ---------- */
+/** Nouveau logo (PNG ou WebP, transparence gardée) : fichier Drive lisible par lien, adresse écrite dans Config.
+    Sans image (c.retour) : Config vidée, le site reprend son logo d'origine. */
+function logo(c) {
+  let url = '';
+  if (!c.retour) {
+    if (!c.data || !['image/png', 'image/webp'].includes(c.mime)) return { ok: false, erreur: 'format' };
+    const octets = Utilities.base64Decode(String(c.data));
+    if (!octets.length || octets.length > 2 * 1024 * 1024) return { ok: false, erreur: 'taille' };
+    const fichier = dossierPhotos().createFile(Utilities.newBlob(octets, c.mime, `logo-${Date.now()}.${c.mime.split('/')[1]}`));
+    fichier.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    url = 'https://lh3.googleusercontent.com/d/' + fichier.getId();
+  }
+  enregistrerLigne('Config', x => x.cle === 'logo_fond_fonce', { cle: 'logo_fond_fonce', valeur: url, description: "Logo du site sur fond foncé (vide = logo d'origine du site)" });
+  return { ok: true, url, resume: url ? 'nouveau logo' : "logo d'origine" };
 }
 
 function inscription(c) {

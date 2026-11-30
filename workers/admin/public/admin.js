@@ -776,6 +776,40 @@
       bouton.replaceWith(boite);
     } catch (err) { bouton.disabled = false; bouton.textContent = "Réessayer"; toast("Captures illisibles : " + err.message, "err"); }
   }
+  /* ---------- Site : logo (Config.logo_fond_fonce) ---------- */
+  const LOGO_ORIGINE = "https://gtqc.net/assets/img/logo/gtqc-logo-fonce-web.webp";
+  const srcLogo = v => !v ? LOGO_ORIGINE : /^https:\/\/lh3\./.test(v) ? `${v}=h264` : /^https?:|^data:/.test(v) ? v : "https://gtqc.net/assets/img/" + v;
+  function vueSite() {
+    const actuel = cfg().logo_fond_fonce || "", nouveau = ui.logoNouveau;
+    return `<div class="adm-head"><h1>Site</h1></div>
+      <div class="adm-card"><h2>Logo</h2>
+        <p class="muted">Affiché en haut à gauche de chaque page du site et dans le pied de page, sur fond foncé. Prends un PNG ou un WebP avec fond transparent (un SVG est converti) : il est réduit à 264 px de haut, assez net pour tous les écrans. Le site public change dans les 5 minutes.</p>
+        <div class="logo-apercus">
+          <figure><figcaption>${actuel ? "Logo actuel (envoyé depuis l'admin)" : "Logo actuel (logo d'origine du site)"}</figcaption><div class="logo-fond"><img src="${esc(srcLogo(actuel))}" alt="Logo actuel"></div></figure>
+          ${nouveau ? `<figure><figcaption>Nouveau logo (pas encore publié)</figcaption><div class="logo-fond"><img src="${esc(nouveau.apercu)}" alt="Nouveau logo"></div><div class="logo-fond petit"><img src="${esc(nouveau.apercu)}" alt="">Taille réelle dans l'en-tête</div></figure>` : ""}
+        </div>
+        <div class="adm-actions"><label class="btn ghost file">Choisir un logo…<input type="file" id="logoFichier" accept="image/png,image/webp,image/svg+xml" hidden></label>
+          ${nouveau ? `<button type="button" class="btn" data-logopub>Publier ce logo</button><button type="button" class="lien" data-logoannule>Annuler</button>` : ""}
+          ${actuel && !nouveau ? `<button type="button" class="btn ghost" data-logoorigine>Revenir au logo d'origine</button>` : ""}</div>
+      </div>`;
+  }
+  /** Réduit le logo à 264 px de haut en WebP : la transparence est gardée (pas de JPEG). */
+  function preparerLogo(fichier) {
+    return new Promise((ok, ko) => {
+      const img = new Image(), url = URL.createObjectURL(fichier);
+      img.onload = () => {
+        const k = Math.min(1, 264 / (img.naturalHeight || 264)), c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round((img.naturalWidth || 600) * k)); c.height = Math.max(1, Math.round((img.naturalHeight || 264) * k));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        let data = c.toDataURL("image/webp", 0.92), mime = "image/webp";
+        if (!data.startsWith("data:image/webp")) { data = c.toDataURL("image/png"); mime = "image/png"; }
+        ok({ data: data.split(",")[1], mime, apercu: data });
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); ko(new Error(fichier.name)); };
+      img.src = url;
+    });
+  }
   function vueJournal() {
     return `<div class="adm-head"><h1>Journal</h1></div><table class="adm-table"><thead><tr><th>Date</th><th>Admin</th><th>Action</th><th>Détails</th></tr></thead><tbody>
       ${D._Journal.map(j => `<tr><td class="nowrap">${esc(j.date)}</td><td>${esc(j.courriel)}</td><td>${esc(j.action)}</td><td>${esc(j.details)}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">${demo ? "Pas de journal en mode démo." : "Rien pour l'instant."}</td></tr>`}</tbody></table>`;
@@ -802,7 +836,7 @@
   }
 
   const choixSaison = () => `<select id="saison">${options(D.Saisons.slice().sort((a, b) => b.saison_id.localeCompare(a.saison_id)).map(s => [s.saison_id, s.nom || s.saison_id]), saison)}</select>`;
-  const VUES = { manches: vueManches, evenements: vueEvenements, resultats: vueResultats, grille: vueGrille, reserves: vueReserves, pilotes: vuePilotes, vods: vueVods, photos: vuePhotos, inscriptions: vueInscriptions, demandes: vueDemandes, journal: vueJournal, guide: vueGuide };
+  const VUES = { site: vueSite, manches: vueManches, evenements: vueEvenements, resultats: vueResultats, grille: vueGrille, reserves: vueReserves, pilotes: vuePilotes, vods: vueVods, photos: vuePhotos, inscriptions: vueInscriptions, demandes: vueDemandes, journal: vueJournal, guide: vueGuide };
 
   function render() {
     document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === tab ? "page" : "false"));
@@ -828,6 +862,7 @@
     if (t.id === "phSource") { ui.phSource = t.value; return; }
     if (t.id === "phFichiers" && t.files.length) { envoyerPhotos(t.files); return; }
     if (t.id === "luFichiers" && t.files.length) { lireCaptures(t.files); return; }
+    if (t.id === "logoFichier" && t.files.length) { preparerLogo(t.files[0]).then(l => { ui.logoNouveau = l; render(); }).catch(err => toast("Image illisible : " + err.message, "err")); t.value = ""; return; }
     if (t.id === "evImage" && t.files.length) { envoyerImageEvenement(t.files[0]); t.value = ""; return; }
     const ph = t.closest("[data-ph]");
     if (ph && t.dataset.k) { ui.phB.lignes[+ph.dataset.ph][t.dataset.k] = t.type === "checkbox" ? t.checked : t.value; return; }
@@ -883,6 +918,13 @@
     const d = t.dataset;
     if (d.guide) return $("g-" + d.guide).scrollIntoView({ behavior: "smooth" });
     if (d.aller) { tab = d.aller; history.replaceState(null, "", "#" + tab); scrollTo(0, 0); return render(); }
+    if ("logoannule" in d) { ui.logoNouveau = null; return render(); }
+    if ("logopub" in d) {
+      const r = await envoyer("logo", { data: ui.logoNouveau.data, mime: ui.logoNouveau.mime }, "Logo");
+      if (r.ok && !r.demo) { ui.logoNouveau = null; render(); }
+      return;
+    }
+    if ("logoorigine" in d) { if (confirm("Revenir au logo d'origine du site ?")) envoyer("logo", { retour: true }, "Logo d'origine"); return; }
     if ("evnew" in d) { ui.ev = "nouveau"; ui.evImage = undefined; return render(); }
     if (d.evedit) { ui.ev = d.evedit; ui.evImage = undefined; render(); return $("fEvenement").scrollIntoView({ behavior: "smooth" }); }
     if ("evcancel" in d) { ui.ev = null; ui.evImage = undefined; return render(); }

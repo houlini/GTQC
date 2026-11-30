@@ -150,3 +150,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .adm-table td.extra input[data-k="extra_motif"] { min-width: 170px; }
 .adm-table select[data-k="statut"] { min-width: 96px; }
 .adm-table td.extra input.manque { border-color: var(--warn); }
+/* Site : aperçus du logo sur le fond du site */
+.logo-apercus { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+.logo-apercus figure { margin: 0; display: grid; gap: 8px; }
+.logo-apercus figcaption { font-size: 13px; color: var(--muted); font-weight: 600; }
+.logo-fond { background: var(--navy); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 13px; }
+.logo-fond img { height: 88px; width: auto; display: block; }
+.logo-fond.petit img { height: 38px; }
