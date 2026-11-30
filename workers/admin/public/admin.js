@@ -507,9 +507,29 @@
   /* ---------- Pilotes ---------- */
   function vuePilotes() {
     const q = norm(ui.q || "");
-    const ps = pilotes().filter(p => !q || norm(p.pseudo).includes(q) || norm(p.twitch).includes(q) || norm(p.psn).includes(q));
+    // Groupe de la saison choisie : lobby des titulaires, réserves, partis, pas inscrits
+    const groupe = x => { const e = engagements().find(y => y.pilote_id === x.pilote_id);
+      if (!e) return { cle: "aucun", lib: "", ordre: 6 };
+      if (e.role === "Réserve") return { cle: "R", lib: "Réserve", ordre: 3 };
+      if (e.role === "Retiré") return { cle: "parti", lib: "Parti", ordre: 4 };
+      if (e.role === "Inactif") return { cle: "inactif", lib: "Inactif", ordre: 5 };
+      const l = lobbyDe(x.pilote_id); return { cle: l || "aucun", lib: l ? "Lobby " + l.slice(1) : "", ordre: l === "D1" ? 1 : l === "D2" ? 2 : 6 }; };
+    const filtre = ui.pf || "tous", actifF = ui.pa || "tous", tri = ui.ptri || { cle: "pseudo", sens: 1 };
+    const RANG_DR = ["S", "A+", "A", "B", "C", "D", "E"];
+    const valeurTri = { pseudo: x => norm(x.pseudo), psn: x => norm(x.psn) || "~", lobby: x => groupe(x).ordre, controle: x => x.controle || "~",
+      dr: x => { // « A+/S » = Driver Rating / Sportsmanship : on trie sur le Driver Rating
+        const i = RANG_DR.indexOf(String(x.driver_rating || "").split("/")[0].toUpperCase().trim()); return i < 0 ? 99 : i; }, twitch: x => norm(x.twitch) || "~", actif: x => no(x.actif) ? 1 : 0 };
+    const tous = pilotes();
+    const ps = tous.filter(p => !q || norm(p.pseudo).includes(q) || norm(p.twitch).includes(q) || norm(p.psn).includes(q))
+      .filter(p => filtre === "tous" || groupe(p).cle === filtre)
+      .filter(p => actifF === "tous" || (actifF === "oui" ? !no(p.actif) : no(p.actif)))
+      .sort((a, b) => { const va = valeurTri[tri.cle](a), vb = valeurTri[tri.cle](b);
+        return (va < vb ? -1 : va > vb ? 1 : 0) * tri.sens || norm(a.pseudo).localeCompare(norm(b.pseudo)); });
+    const nb = cle => tous.filter(p => groupe(p).cle === cle).length;
+    const entete = (cle, lib) => `<th aria-sort="${tri.cle === cle ? (tri.sens > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="tri${tri.cle === cle ? " on" : ""}" data-ptri="${cle}">${lib}${tri.cle === cle ? (tri.sens > 0 ? " ▲" : " ▼") : ""}</button></th>`;
+    const filtresActifs = q || filtre !== "tous" || actifF !== "tous";
     const p = ui.pilote === "nouveau" ? {} : D.Pilotes.find(x => x.pilote_id === ui.pilote);
-    return `<div class="adm-head"><h1>Pilotes <small>${D.Pilotes.length}</small></h1><div class="adm-actions"><input type="search" id="q" placeholder="Rechercher" value="${esc(ui.q || "")}"><button type="button" class="btn" data-pnew>+ Nouveau pilote</button></div></div>
+    return `<div class="adm-head"><h1>Pilotes <small>${D.Pilotes.length}</small></h1><div class="adm-actions"><button type="button" class="btn" data-pnew>+ Nouveau pilote</button></div></div>
       <p class="muted">Cet onglet est publié : pseudo et PSN seulement, aucun nom réel ni courriel. Le PSN aide à reconnaître les captures de résultats ; la chaîne Twitch fait apparaître le pilote sur la page LIVE.</p>
       ${ui.pilote ? `<form class="adm-card" id="fPilote"><h2>${p.pilote_id ? "Modifier " + esc(p.pseudo) : "Nouveau pilote"}</h2><input type="hidden" name="pilote_id" value="${esc(p.pilote_id || "")}">
         <div class="adm-grid">${champ("pseudo", "Pseudo (Discord)", p.pseudo, "text", "required")}${champ("numero", "Numéro", p.numero, "number")}${champ("region", "Région", p.region)}
@@ -522,9 +542,13 @@
             <label>Classement public<select name="classement">${options(CLASSEMENT, e.classement || "")}</select></label>`; })()}
           <label class="wide">Bio<textarea name="bio" rows="2">${esc(p.bio || "")}</textarea></label></div>
         <div class="adm-actions"><button class="btn" type="submit">Enregistrer</button><button class="btn ghost" type="button" data-pcancel>Annuler</button></div></form>` : ""}
-      <table class="adm-table"><thead><tr><th>Pseudo</th><th>PSN</th><th>Lobby</th><th>Contrôle</th><th>DR</th><th>Twitch</th><th>Actif</th><th></th></tr></thead><tbody>
-      ${ps.map(x => { const e = engagements().find(y => y.pilote_id === x.pilote_id); return `<tr><td>${esc(x.pseudo)}</td><td>${esc(x.psn || "")}</td><td>${esc(e ? (e.role === "Réserve" ? "Réserve" : e.role === "Retiré" ? "Parti" : lobbyDe(x.pilote_id)) : "")}</td><td>${esc(x.controle || "")}</td><td>${esc(x.driver_rating || "")}</td>
-        <td>${x.twitch ? `<a href="https://www.twitch.tv/${esc(x.twitch)}" target="_blank" rel="noopener">${esc(x.twitch)}</a>` : ""}</td><td>${no(x.actif) ? "Non" : "Oui"}</td><td><button type="button" class="lien" data-pedit="${esc(x.pilote_id)}">Modifier</button></td></tr>`; }).join("")}</tbody></table>`;
+      <div class="adm-actions filtres"><input type="search" id="q" placeholder="Rechercher (pseudo, PSN, Twitch)" value="${esc(ui.q || "")}">
+        <label class="inline">Groupe ${esc(saison)} <select id="pf">${options([["tous", `Tous (${tous.length})`], ["D1", `Lobby 1 (${nb("D1")})`], ["D2", `Lobby 2 (${nb("D2")})`], ["R", `Réserves (${nb("R")})`], ["parti", `Partis (${nb("parti")})`], ["inactif", `Inactifs (${nb("inactif")})`], ["aucun", `Pas inscrits (${nb("aucun")})`]], filtre)}</select></label>
+        <label class="inline">Actif <select id="pa">${options([["tous", "Tous"], ["oui", "Oui"], ["non", "Non"]], actifF)}</select></label>
+        <span class="muted">${ps.length} sur ${tous.length}</span>${filtresActifs ? `<button type="button" class="lien" data-pfreset>Effacer les filtres</button>` : ""}</div>
+      <table class="adm-table"><thead><tr>${entete("pseudo", "Pseudo")}${entete("psn", "PSN")}${entete("lobby", "Groupe")}${entete("controle", "Contrôle")}${entete("dr", "DR")}${entete("twitch", "Twitch")}${entete("actif", "Actif")}<th></th></tr></thead><tbody>
+      ${ps.map(x => { return `<tr><td>${esc(x.pseudo)}</td><td>${esc(x.psn || "")}</td><td>${esc(groupe(x).lib)}</td><td>${esc(x.controle || "")}</td><td>${esc(x.driver_rating || "")}</td>
+        <td>${x.twitch ? `<a href="https://www.twitch.tv/${esc(x.twitch)}" target="_blank" rel="noopener">${esc(x.twitch)}</a>` : ""}</td><td>${no(x.actif) ? "Non" : "Oui"}</td><td><button type="button" class="lien" data-pedit="${esc(x.pilote_id)}">Modifier</button></td></tr>`; }).join("") || `<tr><td colspan="8" class="muted">Aucun pilote ne correspond aux filtres.</td></tr>`}</tbody></table>`;
   }
 
   /* ---------- VOD ---------- */
@@ -807,6 +831,8 @@
     const ph = t.closest("[data-ph]");
     if (ph && t.dataset.k) { ui.phB.lignes[+ph.dataset.ph][t.dataset.k] = t.type === "checkbox" ? t.checked : t.value; return; }
     if (t.id === "fi") { ui.fi = t.value; return render(); }
+    if (t.id === "pf") { ui.pf = t.value; return render(); }
+    if (t.id === "pa") { ui.pa = t.value; return render(); }
     if (t.id === "grilleDe") { ui.grilleDe = Number(t.value) || ""; return; }
     if (t.id === "fichier" && t.files[0]) { t.files[0].text().then(txt => { $("colle").value = txt; $("lireColle").click(); }); return; }
     const ligne = t.closest("tr[data-i]");
@@ -958,6 +984,8 @@
       const lignes = Object.entries(ui.absBrouillon.lignes).map(([absent_id, x]) => ({ absent_id, remplacant_id: x.remplacant_id, categorie_id: x.categorie_id || lobbyDe(absent_id, numDe(ui.abs)), note: x.note }));
       return envoyer("remplacements", { course_id: ui.abs, lignes }, `Absences ${ui.abs}`);
     }
+    if (d.ptri) { const tr = ui.ptri || { cle: "pseudo", sens: 1 }; ui.ptri = { cle: d.ptri, sens: tr.cle === d.ptri ? -tr.sens : 1 }; return render(); }
+    if ("pfreset" in d) { ui.q = ""; ui.pf = ui.pa = "tous"; return render(); }
     if ("pnew" in d) { ui.pilote = "nouveau"; return render(); }
     if (d.pedit) { ui.pilote = d.pedit; render(); return $("fPilote").scrollIntoView({ behavior: "smooth" }); }
     if ("pcancel" in d) { ui.pilote = null; return render(); }
