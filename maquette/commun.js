@@ -88,16 +88,18 @@ window.GT = (() => {
     .map(v => ({ ...v, plateforme: v.plateforme || (/youtu\.?be/i.test(v.url) ? "YouTube" : /twitch\.tv/i.test(v.url) ? "Twitch" : "Vidéo") }));
 
   // ---------- Points et classement
+  // Points d'une ligne : barème + meilleur tour + points extra (raison dans extra_motif)
+  const ptsLigne = r => (Number(r.points) || 0) + (Number(r.points_bonus) || 0) + (Number(r.points_extra) || 0);
   const roundPts = (id, cid) => {
     let p = 0;
-    for (const r of results(cid)) if (r.pilote_id === id) p += (r.points || 0) + (r.points_bonus || 0);
+    for (const r of results(cid)) if (r.pilote_id === id) p += ptsLigne(r);
     for (const x of pens(cid)) if (x.pilote_id === id && typeof x.points === "number") p += x.points;
     return p;
   };
   const totals = list => {
     const t = {};
     for (const m of list) {
-      for (const r of results(m.course_id)) t[r.pilote_id] = (t[r.pilote_id] || 0) + (r.points || 0) + (r.points_bonus || 0);
+      for (const r of results(m.course_id)) t[r.pilote_id] = (t[r.pilote_id] || 0) + ptsLigne(r);
       for (const x of pens(m.course_id)) if (typeof x.points === "number") t[x.pilote_id] = (t[x.pilote_id] || 0) + x.points;
     }
     return t;
@@ -226,5 +228,5 @@ window.GT = (() => {
 
   return { D, IMG, yes, no, cfg, circuits, gt7, pilots, teams, $, esc, name, asDate, fmtLong, fmtShort, fmtMon, COLORS, num, flag,
     seasons, current, isCurrent, rounds, counted, results, pens, done, pilotRounds, isPast, nextRound, circ, layout, traceSrc,
-    startOf, label, hm, lobbies, icon, roundPts, totals, ranked, official, standings, positions, teamOf, pilotStats, seasonsOf, chrome, vods, photos, photoSrc, API, twitchStatus };
+    startOf, label, hm, lobbies, icon, ptsLigne, roundPts, totals, ranked, official, standings, positions, teamOf, pilotStats, seasonsOf, chrome, vods, photos, photoSrc, API, twitchStatus };
 })();

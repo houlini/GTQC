@@ -144,3 +144,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .adm-table th .tri { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
 .adm-table th .tri:hover, .adm-table th .tri.on { color: var(--accent); }
 .adm .filtres label.inline select { width: auto; min-width: 0; }
+.adm-table td.extra { min-width: 70px; }
+.adm-table td.extra input { display: block; }
+.adm-table td.extra input + input { margin-top: 6px; }
+.adm-table td.extra input[data-k="extra_motif"] { min-width: 170px; }
+.adm-table select[data-k="statut"] { min-width: 96px; }
+.adm-table td.extra input.manque { border-color: var(--warn); }

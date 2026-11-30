@@ -709,4 +709,7 @@ body:not(.pret) > *:not(script) { opacity: 0; animation: gtqc-secours 0s 7s forw
 .picker-btn[aria-expanded="true"] .ico { transform: rotate(180deg); }
 ::selection { background: var(--accent); color: var(--accent-ink); }
 html { scrollbar-color: rgba(255, 255, 255, .28) var(--navy); }
-.partners h2 { margin: 0 0 28px; text-align: center; font-size: 15px; font-weight: 700; color: var(--muted); }
+.partners h2 { margin: 0 0 28px; text-align: center; font-size: 15px; font-weight: 700; color: var(--muted); }/* Points extra décidés par l'administration (raison affichée) */
+.mini sup.extra { color: var(--accent); margin-left: 2px; cursor: help; }
+.extra-note { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+td.pen .extra-note { margin: 0; color: var(--accent); }

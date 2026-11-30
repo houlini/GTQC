@@ -78,7 +78,7 @@
       return `<tr class="${r.counts ? "" : "nc"}"><td>M${r.m.manche}</td><td class="muted">${esc(G.fmtShort.format(G.asDate(r.m.date)).replace(".", ""))}</td>
         <td>${G.flag(c.code_pays)} ${esc(c.nom || "")}</td><td>${r.r && r.r.categorie_id ? `<span class="div-tag ${r.r.categorie_id}">${r.r.categorie_id}</span>` : ""}</td>
         <td class="num">${pos ? pos + "<sup>e</sup>" : "–"}${r.r && G.yes(r.r.meilleur_tour) ? ' <span class="fl">MT</span>' : ""}</td>
-        <td class="pen">${esc(penTxt)}</td><td class="num b">${esc(G.num(r.pts))}${r.counts ? "" : '<span class="muted"> *</span>'}</td></tr>`;
+        <td class="pen">${esc(penTxt)}${r.r && Number(r.r.points_extra) ? `<span class="extra-note">${penTxt ? "<br>" : ""}${r.r.points_extra > 0 ? "+" : ""}${esc(r.r.points_extra)} extra${r.r.extra_motif ? " : " + esc(r.r.extra_motif) : ""}</span>` : ""}</td><td class="num b">${esc(G.num(r.pts))}${r.counts ? "" : '<span class="muted"> *</span>'}</td></tr>`;
     }).join("");
     $("detailView").innerHTML = `
       <a class="back" href="#">‹ Tous les pilotes</a>
@@ -97,7 +97,7 @@
       </div>
       ${spark(st.rows) ? `<div class="pd-block"><h2>Points cumulés</h2>${spark(st.rows)}</div>` : ""}
       <div class="pd-block"><h2>Résultats ${esc((G.seasons.find(x => x.saison_id === s) || {}).nom || "")}</h2>
-        ${rows ? `<div class="table-wrap"><table class="rtable"><thead><tr><th>Manche</th><th>Date</th><th>Circuit</th><th>Div.</th><th class="num">Pos.</th><th>Pénalités</th><th class="num">Pts</th></tr></thead><tbody>${rows}</tbody></table></div>
+        ${rows ? `<div class="table-wrap"><table class="rtable"><thead><tr><th>Manche</th><th>Date</th><th>Circuit</th><th>Div.</th><th class="num">Pos.</th><th>Pénalités et extra</th><th class="num">Pts</th></tr></thead><tbody>${rows}</tbody></table></div>
           ${st.rows.some(r => !r.counts) ? `<p class="muted small">* Points qui ne comptent pas dans le total officiel des pilotes.</p>` : ""}
           ${!G.isCurrent(s) ? `<p class="muted small">Positions non disponibles pour la Saison 1 : seuls les points ont été conservés.</p>` : ""}`
           : `<p class="muted">Aucun résultat cette saison.</p>`}

@@ -324,6 +324,8 @@ function resultats(c) {
     return {
       course_id: c.course_id, categorie_id: c.categorie_id, pilote_id: l.pilote_id, position,
       points: classe && b ? Number(b.points) : 0, meilleur_tour: mt, points_bonus: classe && mt ? bonus : 0,
+      // Points extra décidés par l'administration (événement pendant la course, etc.), avec leur raison affichée sur le site
+      points_extra: Number(l.points_extra) || 0, extra_motif: String(l.extra_motif || '').trim().slice(0, 200),
       statut, note: l.note || '',
     };
   });

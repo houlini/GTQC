@@ -115,7 +115,7 @@
   function totaux() {
     const t = {};
     for (const m of comptees()) {
-      for (const r of resultatsDe(m.course_id)) t[r.pilote_id] = (t[r.pilote_id] || 0) + (Number(r.points) || 0) + (Number(r.points_bonus) || 0);
+      for (const r of resultatsDe(m.course_id)) t[r.pilote_id] = (t[r.pilote_id] || 0) + (Number(r.points) || 0) + (Number(r.points_bonus) || 0) + (Number(r.points_extra) || 0);
       for (const p of D.Penalites.filter(x => x.course_id === m.course_id && typeof x.points === "number")) t[p.pilote_id] = (t[p.pilote_id] || 0) + p.points;
     }
     return t;
@@ -237,7 +237,7 @@
     ui.brouillons = ui.brouillons || {};
     if (!ui.brouillons[cle] || !ui.brouillons[cle].modifie) {
       const ex = resultatsDe(m.course_id).filter(r => (r.categorie_id || "") === ui.lobby).sort((a, b) => a.position - b.position);
-      ui.brouillons[cle] = { cle, lignes: ex.map(r => ({ pilote_id: r.pilote_id, statut: r.statut || "Classé", meilleur_tour: yes(r.meilleur_tour), note: r.note || "" })) };
+      ui.brouillons[cle] = { cle, lignes: ex.map(r => ({ pilote_id: r.pilote_id, statut: r.statut || "Classé", meilleur_tour: yes(r.meilleur_tour), points_extra: Number(r.points_extra) || 0, extra_motif: r.extra_motif || "", note: r.note || "" })) };
     }
     const b = ui.brouillon = ui.brouillons[cle];
     const enCours = c => ui.brouillons[m.course_id + c] && ui.brouillons[m.course_id + c].modifie;
@@ -263,15 +263,16 @@
           <p class="warn" id="inconnus" hidden></p>
         </div>
         <div class="adm-card"><h2>${esc(nomManche(m))} · Lobby ${ui.lobby.slice(1)}</h2>
-          <table class="adm-table"><thead><tr><th>Pos.</th><th>Pilote</th><th>Statut</th><th>MT</th><th>Pts</th><th>Note</th><th></th></tr></thead><tbody>
+          <table class="adm-table"><thead><tr><th>Pos.</th><th>Pilote</th><th>Statut</th><th>MT</th><th title="Points ajoutés (ou retirés) par l'administration, avec la raison affichée sur le site">Extra</th><th>Pts</th><th>Note</th><th></th></tr></thead><tbody>
           ${b.lignes.map((l, i) => {
-            const pts = l.statut === "Classé" ? ptsPosition(ui.lobby, i + 1) + (l.meilleur_tour ? bonus : 0) : 0;
+            const extra = Number(l.points_extra) || 0, pts = (l.statut === "Classé" ? ptsPosition(ui.lobby, i + 1) + (l.meilleur_tour ? bonus : 0) : 0) + extra;
             return `<tr data-i="${i}" class="${l.lu && !l.pilote_id ? "manque" : ""}"><td>${i + 1}</td><td><select data-k="pilote_id">${optPilotes(l.pilote_id, "Choisir", liste)}</select>${l.lu ? `<small class="lu">lu : ${esc(l.lu)}</small>` : ""}</td>
               <td><select data-k="statut">${options(STATUTS_RES.map(s => [s, s]), l.statut)}</select></td>
-              <td><input type="radio" name="mt" data-k="meilleur_tour" ${l.meilleur_tour ? "checked" : ""} aria-label="Meilleur tour"></td><td class="num">${pts}</td>
+              <td><input type="radio" name="mt" data-k="meilleur_tour" ${l.meilleur_tour ? "checked" : ""} aria-label="Meilleur tour"></td>
+              <td class="extra"><input type="number" step="1" class="court" data-k="points_extra" value="${extra || ""}" placeholder="0" aria-label="Points extra">${extra ? `<input data-k="extra_motif" value="${esc(l.extra_motif || "")}" placeholder="Pourquoi ?" title="Raison affichée sur le site à côté des points" aria-label="Raison des points extra" class="${l.extra_motif ? "" : "manque"}">` : ""}</td><td class="num">${pts}</td>
               <td><input data-k="note" value="${esc(l.note)}" placeholder="ex. Remplace X"></td>
               <td class="nowrap"><button type="button" class="lien" data-up="${i}" aria-label="Monter">↑</button><button type="button" class="lien" data-down="${i}" aria-label="Descendre">↓</button><button type="button" class="lien" data-del="${i}" aria-label="Retirer">✕</button></td></tr>`;
-          }).join("") || `<tr><td colspan="7" class="muted">Aucun résultat : colle le classement ou ajoute les pilotes.</td></tr>`}</tbody></table>
+          }).join("") || `<tr><td colspan="8" class="muted">Aucun résultat : colle le classement ou ajoute les pilotes.</td></tr>`}</tbody></table>
           <div class="adm-actions"><button type="button" class="btn ghost" id="ajLigne">+ Pilote</button><button type="button" class="btn ghost" id="ajLobby">Ajouter tout le lobby</button></div>
           <label class="check"><input type="checkbox" id="terminer" ${m.statut === "Terminée" ? "checked" : ""}> Marquer la manche comme terminée</label>
           <div class="adm-actions"><button type="button" class="btn" id="saveRes">Enregistrer les résultats</button>${b.modifie ? `<span class="warn-txt">Modifications non enregistrées</span><button type="button" class="lien" id="annulerRes">Annuler les modifications</button>` : ""}<span class="muted">Points calculés avec le barème du lobby${bonus ? ` (+${bonus} meilleur tour)` : ""}.</span></div>
@@ -438,7 +439,7 @@
   function ptsBloc() {
     const t = {};
     for (const m of bloc()) {
-      for (const r of resultatsDe(m.course_id)) t[r.pilote_id] = (t[r.pilote_id] || 0) + (Number(r.points) || 0) + (Number(r.points_bonus) || 0);
+      for (const r of resultatsDe(m.course_id)) t[r.pilote_id] = (t[r.pilote_id] || 0) + (Number(r.points) || 0) + (Number(r.points_bonus) || 0) + (Number(r.points_extra) || 0);
       for (const p of D.Penalites.filter(x => x.course_id === m.course_id && typeof x.points === "number")) t[p.pilote_id] = (t[p.pilote_id] || 0) + p.points;
     }
     return t;
@@ -841,6 +842,7 @@
       if (t.dataset.k === "meilleur_tour") ui.brouillon.lignes.forEach(x => { x.meilleur_tour = x === l; });
       else l[t.dataset.k] = t.value;
       ui.brouillon.modifie = true;
+      if (["note", "extra_motif"].includes(t.dataset.k)) return;
       return render();
     }
     const pl = t.closest("tr[data-p]");
@@ -872,7 +874,8 @@
     if (e.target.dataset && "dmsg" in e.target.dataset) { ui.dmsg[e.target.closest("[data-dem]").dataset.dem] = e.target.value; return; }
     if (e.target.id === "q") { ui.q = e.target.value; ui.focusQ = true; render(); }
     const ligne = e.target.closest("tr[data-i]");
-    if (ligne && e.target.dataset.k === "note") { ui.brouillon.lignes[+ligne.dataset.i].note = e.target.value; ui.brouillon.modifie = true; }
+    // Texte libre : gardé à chaque frappe, sans redessiner (sinon le clic sur Enregistrer peut se perdre)
+    if (ligne && ["note", "extra_motif"].includes(e.target.dataset.k)) { ui.brouillon.lignes[+ligne.dataset.i][e.target.dataset.k] = e.target.value; ui.brouillon.modifie = true; e.target.classList.remove("manque"); }
   });
   main.addEventListener("click", async e => {
     const t = e.target.closest("button, [data-edit]");
@@ -921,12 +924,13 @@
     }
     if (t.id === "saveRes") {
       if (L.some(l => !l.pilote_id)) return toast("Chaque ligne doit avoir un pilote.", "err");
+      if (L.some(l => Number(l.points_extra) && !String(l.extra_motif || "").trim())) return toast("Indique pourquoi pour chaque point extra : la raison s'affiche sur le site.", "err");
       if (new Set(L.map(l => l.pilote_id)).size !== L.length) return toast("Un pilote apparaît deux fois.", "err");
       // Noms lus sur la capture et associés à la main : retenus dans _PSN pour les prochaines lectures
       const nouveaux = L.filter(l => l.lu && !l.illisible && l.pilote_id && trouverPilote(l.lu) !== l.pilote_id);
       if (nouveaux.length) await envoyer("psn", { lignes: nouveaux.map(l => ({ psn: l.lu, pilote_id: l.pilote_id })) }, `${nouveaux.length} nom(s) retenu(s)`, { recharger: false });
       const cid = ui.res, cat = ui.lobby;
-      const r = await envoyer("resultats", { course_id: cid, categorie_id: cat, terminer: $("terminer").checked, lignes: L.map((l, i) => ({ pilote_id: l.pilote_id, statut: l.statut, meilleur_tour: l.meilleur_tour, note: l.note, position: i + 1 })) }, `Résultats ${cid} ${cat}`);
+      const r = await envoyer("resultats", { course_id: cid, categorie_id: cat, terminer: $("terminer").checked, lignes: L.map((l, i) => ({ pilote_id: l.pilote_id, statut: l.statut, meilleur_tour: l.meilleur_tour, points_extra: Number(l.points_extra) || 0, extra_motif: Number(l.points_extra) ? l.extra_motif : "", note: l.note, position: i + 1 })) }, `Résultats ${cid} ${cat}`);
       if (r.ok && !r.demo) {
         const brouillon = ui.brouillons[cid + cat];
         if (brouillon) brouillon.modifie = false;

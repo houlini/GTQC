@@ -151,7 +151,8 @@
       const meta = [info.tours ? info.tours + " tours" : info.duree, lob.ouverture && "lobby " + G.hm(lob.ouverture), (lob.depart || info.heure_depart) && "départ " + G.hm(lob.depart || info.heure_depart)].filter(Boolean).join(" · ");
       const pl = pen.filter(x => rows.some(r => r.pilote_id === x.pilote_id));
       return `<div class="card"><h3>${cat ? `Division ${cat.slice(1)} (${cat})` : "Résultats"} <small>${esc(meta)}</small></h3>
-        ${rows.length ? `<table class="mini">${rows.map((r, i) => `<tr><td>${r.position || i + 1}</td><td><a class="plink" href="pilotes.html#${esc(r.pilote_id)}">${esc(G.name(r.pilote_id))}</a>${G.yes(r.meilleur_tour) ? '<span class="fl">MT</span>' : ""}</td><td>${r.points + (r.points_bonus || 0)}</td></tr>`).join("")}</table>`
+        ${rows.length ? `<table class="mini">${rows.map((r, i) => `<tr><td>${r.position || i + 1}</td><td><a class="plink" href="pilotes.html#${esc(r.pilote_id)}">${esc(G.name(r.pilote_id))}</a>${G.yes(r.meilleur_tour) ? '<span class="fl">MT</span>' : ""}</td><td>${G.ptsLigne(r)}${Number(r.points_extra) ? `<sup class="extra" title="${esc((r.points_extra > 0 ? "+" : "") + r.points_extra + " : " + (r.extra_motif || ""))}">*</sup>` : ""}</td></tr>`).join("")}</table>
+          ${rows.filter(r => Number(r.points_extra)).map(r => `<p class="extra-note">* ${esc(G.name(r.pilote_id))} : ${r.points_extra > 0 ? "+" : ""}${esc(r.points_extra)} pt${Math.abs(r.points_extra) > 1 ? "s" : ""}${r.extra_motif ? " (" + esc(r.extra_motif) + ")" : ""}</p>`).join("")}`
           : `<p class="muted">${G.isPast(m) ? "Aucun résultat saisi." : "Résultats après la course."}</p>`}
         ${pl.map(x => `<div class="pen">${G.icon("flag", 16)} ${esc(G.name(x.pilote_id))} : ${esc(x.type === "Points" ? x.points + " pts" : x.type === "Temps" ? "+" + x.secondes + " s" : "avertissement")}</div>`).join("")}</div>`;
     }).join("");
