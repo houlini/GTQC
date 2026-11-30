@@ -797,7 +797,7 @@
   /* ---------- Site : couleurs (Config.theme_*), responsable seulement ---------- */
   const THEMES_COUL = [
     { nom: "Défaut", accent: "#E6FF00", fond: "#00162B", bleu: "#0048FF" },
-    { nom: "Noël", accent: "#FF5A5F", fond: "#0B2418", bleu: "#1F7A4D" },
+    { nom: "Noël", accent: "#FF2D2D", fond: "#08180F", bleu: "#1F7A4D" },
     { nom: "Halloween", accent: "#FF8A1F", fond: "#160B1F", bleu: "#7B2FBE" },
     { nom: "Hiver", accent: "#8FD8FF", fond: "#0A1E33", bleu: "#3A6EA5" },
     { nom: "Fête nationale", accent: "#FFFFFF", fond: "#001A3D", bleu: "#0055A4" },
@@ -816,7 +816,8 @@
     const finie = actuel.fin && actuel.fin < new Date().toISOString().slice(0, 10);
     const c = ui.coul || (ui.coul = { ...actuel });
     const verif = verifCouleurs(c), ok = verif.every(v => v.ok);
-    const encre = lumiere(c.accent) > .3 ? c.fond : "#FFFFFF";
+    // Texte sur l'accent : le fond ou le blanc, celui qui se lit le mieux (même règle que le site)
+    const encre = contraste(c.fond, c.accent) >= contraste("#FFFFFF", c.accent) ? c.fond : "#FFFFFF";
     const change = ["accent", "fond", "bleu", "fin"].some(k => (c[k] || "").toUpperCase() !== (actuel[k] || "").toUpperCase());
     return `<div class="adm-card"><h2>Couleurs</h2>
       <p class="muted">Thème actuel sur le site : <b>${esc(finie ? "Défaut" : actuel.nom)}</b>${actuel.fin && !finie ? ` jusqu'au ${esc(actuel.fin)}, puis retour aux couleurs par défaut` : ""}${finie ? ` (le thème « ${esc(actuel.nom)} » a pris fin le ${esc(actuel.fin)})` : ""}. ${resp ? "Choisis un thème ou tes couleurs, vérifie l'aperçu, puis publie." : "Seul le responsable change les couleurs : propose un thème avec « Signaler »."}</p>

@@ -33,8 +33,9 @@ window.GT = (() => {
     if (t.fond) { css.setProperty("--navy", t.fond); css.setProperty("--navy-rgb", rgb(t.fond).join(", ")); css.setProperty("--navy-2", `color-mix(in srgb, ${t.fond} 92%, #ffffff)`); }
     if (t.accent) {
       css.setProperty("--accent", t.accent); css.setProperty("--accent-rgb", rgb(t.accent).join(", "));
-      // Texte posé sur l'accent : le fond foncé ou le blanc, selon ce qui se lit le mieux
-      css.setProperty("--accent-ink", lum(t.accent) > .3 ? (t.fond || "#00162B") : "#ffffff");
+      // Texte posé sur l'accent : le fond ou le blanc, celui qui a le meilleur contraste
+      const fondEncre = t.fond || "#00162B", cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+      css.setProperty("--accent-ink", cr(fondEncre, t.accent) >= cr("#FFFFFF", t.accent) ? fondEncre : "#ffffff");
     }
     if (t.bleu) { css.setProperty("--blue", t.bleu); css.setProperty("--blue-rgb", rgb(t.bleu).join(", ")); }
     return t;
