@@ -194,7 +194,7 @@ window.GT = (() => {
     // Sur fond marine : version sans fond blanc, avec halo jaune (outils/logo_gtqc_fonce.py)
     // Logo choisi dans l'admin (onglet Site : adresse Drive) ou fichier du site
     const logoCfg = cfg.logo_fond_fonce || "logo/gtqc-logo-fonce-web.webp";
-    $("logo").src = /^https:\/\/lh3\./.test(logoCfg) ? logoCfg + "=h132" : /^https?:/.test(logoCfg) ? logoCfg : IMG + logoCfg;
+    $("logo").src = /^https:\/\/lh3\./.test(logoCfg) ? logoCfg + "=h132-rw" : /^https?:/.test(logoCfg) ? logoCfg : IMG + logoCfg;
     if ($("logo2")) $("logo2").src = $("logo").src;
     if ($("partners")) $("partners").innerHTML = D.Sponsors.filter(s => yes(s.afficher)).sort((a, b) => a.ordre - b.ordre).map(s => {
       const logo = s.logo_fond_fonce || s.logo;

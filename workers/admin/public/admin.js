@@ -789,7 +789,7 @@
   }
   /* ---------- Site : logo (Config.logo_fond_fonce) ---------- */
   const LOGO_ORIGINE = "https://gtqc.net/assets/img/logo/gtqc-logo-fonce-web.webp";
-  const srcLogo = v => !v ? LOGO_ORIGINE : /^https:\/\/lh3\./.test(v) ? `${v}=h264` : /^https?:|^data:/.test(v) ? v : "https://gtqc.net/assets/img/" + v;
+  const srcLogo = v => !v ? LOGO_ORIGINE : /^https:\/\/lh3\./.test(v) ? `${v}=h264-rw` : /^https?:|^data:/.test(v) ? v : "https://gtqc.net/assets/img/" + v;
   // Logos fournis avec le site (dans le dépôt, assets/img/logo/) ; valeur '' = logo par défaut
   const LOGOS_SITE = [
     { valeur: "", nom: "Nouveau logo horizontal (2026)" },
@@ -808,7 +808,7 @@
           return `<li class="${on ? "on" : ""}"><div class="logo-fond"><img src="${esc(srcLogo(l.valeur))}" alt="${esc(l.nom)}"></div>
             <div class="logo-info"><b>${esc(l.nom)}</b><span class="muted">${l.site ? "Fourni avec le site" : l.date ? "Ajouté le " + esc(l.date) : ""}</span></div>
             <div class="adm-actions">${on ? `<span class="tag Faite">Logo actuel</span>` : `<button type="button" class="btn ghost petit" data-logochoix="${esc(l.valeur)}">Utiliser ce logo</button>`}
-              ${l.id && !on ? `<button type="button" class="lien" data-logoretire="${esc(l.id)}">Retirer</button>` : ""}</div></li>`; }).join("")}</ul>
+              ${l.id ? `<button type="button" class="lien" data-logoretire="${esc(l.id)}" data-logoactif="${on ? "1" : ""}">Supprimer</button>` : ""}</div></li>`; }).join("")}</ul>
         <h3>Ajouter un logo</h3>
         ${nouveau ? `<div class="logo-apercus"><figure><figcaption>Aperçu</figcaption><div class="logo-fond"><img src="${esc(nouveau.apercu)}" alt="Nouveau logo"></div><div class="logo-fond petit"><img src="${esc(nouveau.apercu)}" alt="">Taille réelle dans l'en-tête</div></figure></div>
           <div class="adm-actions"><label class="inline">Nom <input id="logoNom" value="${esc(ui.logoNom || "")}" placeholder="ex. Logo Noël" maxlength="40"></label>
@@ -868,8 +868,7 @@
         c.width = Math.max(1, Math.round((img.naturalWidth || 600) * k)); c.height = Math.max(1, Math.round((img.naturalHeight || 264) * k));
         c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url);
-        let data = c.toDataURL("image/webp", 0.92), mime = "image/webp";
-        if (!data.startsWith("data:image/webp")) { data = c.toDataURL("image/png"); mime = "image/png"; }
+        const data = c.toDataURL("image/png"), mime = "image/png";
         ok({ data: data.split(",")[1], mime, apercu: data });
       };
       img.onerror = () => { URL.revokeObjectURL(url); ko(new Error(fichier.name)); };
@@ -1011,7 +1010,16 @@
       const l = d.logochoix; if (!confirm("Utiliser ce logo sur tout le site ?")) return;
       return envoyer("logo", { choisir: l }, "Logo");
     }
-    if (d.logoretire) { if (confirm("Retirer ce logo de la bibliothèque ? Le fichier va à la corbeille de Drive.")) envoyer("logo", { retirer: d.logoretire }, "Logo retiré"); return; }    if ("evnew" in d) { ui.ev = "nouveau"; ui.evImage = undefined; return render(); }
+    if (d.logoretire) {
+      const msg = d.logoactif ? "Supprimer ce logo actif ? Le site reviendra au logo par défaut et le fichier ira à la corbeille de Drive." : "Supprimer ce logo de la bibliothèque ? Le fichier ira à la corbeille de Drive.";
+      if (!confirm(msg)) return;
+      (async () => {
+        if (d.logoactif) { const r0 = await envoyer("logo", { choisir: "" }, "Retour au logo par défaut"); if (!r0.ok) return; }
+        await envoyer("logo", { retirer: d.logoretire }, "Logo supprimé");
+      })();
+      return;
+    }
+    if ("evnew" in d) { ui.ev = "nouveau"; ui.evImage = undefined; return render(); }
     if (d.evedit) { ui.ev = d.evedit; ui.evImage = undefined; render(); return $("fEvenement").scrollIntoView({ behavior: "smooth" }); }
     if ("evcancel" in d) { ui.ev = null; ui.evImage = undefined; return render(); }
     if ("evsansimage" in d) { ui.evImage = ""; return apercuEvenement(); }

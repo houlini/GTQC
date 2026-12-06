@@ -652,10 +652,10 @@ function logo(c) {
   if (c.retirer) {
     const l = lire('_Logos').lignes.find(x => String(x.id) === String(c.retirer));
     if (!l) return { ok: false, erreur: 'introuvable' };
-    if (config().logo_fond_fonce === l.url) return { ok: false, erreur: 'logo_actuel' };
+    if (config().logo_fond_fonce === l.url) publier('');
     try { DriveApp.getFileById(l.fichier).setTrashed(true); } catch (err) { console.warn('Fichier introuvable :', l.fichier); }
     remplacerLignes('_Logos', x => String(x.id) === String(c.retirer), []);
-    return { ok: true, resume: 'logo retiré : ' + (l.nom || l.id) };
+    return { ok: true, resume: 'logo supprimé : ' + (l.nom || l.id) };
   }
   if (c.data) {
     if (!['image/png', 'image/webp'].includes(c.mime)) return { ok: false, erreur: 'format' };
