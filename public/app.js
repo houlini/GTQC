@@ -113,7 +113,7 @@
       ${lobbyRow}
       ${extra}
       <div class="ctas"><button class="pill-btn" type="button" id="openDrawer">${res.length ? "Voir les résultats" : setNote && !m.reglages_caches ? "Voir les réglages" : "Voir la manche"}</button>
-      ${(() => { const v = G.vods(m.course_id)[0]; return v ? `<a class="pill-btn ghost" href="${esc(v.url)}" target="_blank" rel="noopener">Revoir la course</a>` : `<a class="pill-btn ghost" href="rejoindre.html">Rejoindre la ligue</a>`; })()}
+      ${(() => { const v = G.vods(m.course_id)[0]; return v ? `<a class="pill-btn ghost" href="${esc(v.url)}" target="_blank" rel="noopener">Revoir la course</a>` : ""; })()}
       ${setNote}</div>`;
     $("openDrawer").addEventListener("click", openDrawer);
     clearInterval(timer);
