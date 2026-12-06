@@ -1,7 +1,7 @@
 /* GTQC Admin — manches, résultats, grille des lobbys, réserves, pilotes, VOD et inscriptions.
    Lecture : GET /api/etat (tout le classeur, onglets privés compris). Écriture : POST /api/<action>
    (Worker gtqc-admin → Apps Script, courriel vérifié par Cloudflare Access + onglet _Admins).
-   En local sans Worker : mode démo avec ../../../maquette/data.js, rien n'est enregistré. */
+   En local sans Worker : mode démo avec ../../../public/data.js, rien n'est enregistré. */
 (() => {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -34,7 +34,7 @@
         $("main").innerHTML = `<div class="adm-card err"><h2>Accès impossible</h2><p>${err.message === "admin" ? "Ton courriel n'est pas dans la liste des admins (onglet _Admins du classeur)." : "Le serveur ne répond pas (" + esc(err.message) + ")."}</p></div>`;
         return false;
       }
-      await new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "../../../maquette/data.js"; s.onload = ok; s.onerror = ko; document.head.append(s); });
+      await new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "../../../public/data.js"; s.onload = ok; s.onerror = ko; document.head.append(s); });
       D = window.GTQC; demo = true; $("demo").hidden = false; $("moi").textContent = "démo"; ui.moi = { courriel: "démo", responsable: true };
     }
     for (const k of ["Vods", "Photos", "_PSN", "Grilles", "Remplacements", "_Inscriptions", "_Journal", "_Demandes", "_Demandes_Messages", "Engagements", "Penalites", "Manches_Categories"]) D[k] = D[k] || [];

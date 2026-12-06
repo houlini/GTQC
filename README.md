@@ -4,7 +4,7 @@ Site de la ligue de sim racing Gran Turismo 7 **GTQC** : calendrier, classement,
 
 - **Données** : Google Sheet `GTQC_Base_Donnees` (dossier partagé GTQC). C'est la référence ; le site lit ses données.
 - **Plan du site, décisions et questions** : [PLAN.md](PLAN.md)
-- **Maquette de la page Courses** : [maquette/](maquette/) (ouvrir `maquette/index.html` avec un petit serveur local)
+- **Site public** : [public/](public/) (ouvrir `public/index.html` avec un petit serveur local)
 
 ## Dossiers
 
@@ -12,7 +12,7 @@ Site de la ligue de sim racing Gran Turismo 7 **GTQC** : calendrier, classement,
 |---|---|
 | `assets/img/` | Images du site : logo, vignettes et photos des manches, tracés des circuits, sponsors, équipes |
 | `database/` | Références : 122 tracés GT7 (`circuits_gt7.csv`), inventaire des images |
-| `maquette/` | Maquette HTML de la page Courses (style Red Bull Racing) |
+| `public/` | Pages publiques du site (HTML, CSS, JS) |
 | `outils/` | Scripts Python : import, classement des photos, tracés, export des données |
 | `apps-script/` | `gtqc.gs` : seule porte d'entrée vers le Sheet privé (données publiques, admin, formulaire) |
 | `workers/api/` | Worker Cloudflare de l'API publique : `/donnees`, `/twitch` (LIVE), `/inscription` |
@@ -27,7 +27,7 @@ elles restent dans le classeur privé (`_prive/`, exclu de Git) ou dans les ongl
 python -m http.server 8765
 ```
 
-- Site : http://localhost:8765/maquette/ (sans API, il lit `maquette/data.js`)
+- Site : http://localhost:8765/public/ (sans API, il lit `public/data.js`)
 - Admin en **mode démo** : http://localhost:8765/workers/admin/public/ (données du dépôt, rien n'est enregistré)
 
 Après un export du Sheet : `python outils/exporter_donnees.py <export.xlsx>`. Le script retire les réglages des
@@ -53,8 +53,8 @@ Domaine : **gtqc.net** (zone Cloudflare). À faire une fois :
    puis `npx wrangler deploy -c workers/admin/wrangler.toml`. Captures de résultats GT7 :
    `npx wrangler secret put GEMINI_KEY --name gtqc-admin` (clé gratuite sur aistudio.google.com).
 6. **Site** : Worker « gtqc » relié au dépôt GitHub (Workers Builds) : chaque Push le redéploie avec `wrangler.jsonc`.
-   `site/worker.js` sert `maquette/` à la racine (gtqc.net/pilotes.html) et `assets/`, rien d'autre du dépôt.
-   L'API `https://api.gtqc.net` est déjà dans `maquette/chargeur.js` et `Config.api_url` ; tant qu'elle
+   `site/worker.js` sert `public/` à la racine (gtqc.net/pilotes.html) et `assets/`, rien d'autre du dépôt.
+   L'API `https://api.gtqc.net` est déjà dans `public/chargeur.js` et `Config.api_url` ; tant qu'elle
    ne répond pas, le site lit `data.js`. Les admins sont listés dans l'onglet `_Admins` (colonne `actif`).
 
 **Attention Wrangler** : le `wrangler.jsonc` à la racine (site) est trouvé même depuis `workers/api` ou `workers/admin`.

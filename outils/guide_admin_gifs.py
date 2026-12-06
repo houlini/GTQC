@@ -1,6 +1,6 @@
 """Génère les GIF de l'onglet Guide de l'admin (un par onglet) dans workers/admin/public/guide/.
 
-L'admin tourne en mode démo local (données de maquette/data.js, rien n'est enregistré).
+L'admin tourne en mode démo local (données de public/data.js, rien n'est enregistré).
 Un script Playwright fait les manipulations, ajoute une légende et un repère de clic, puis Pillow assemble les GIF.
 
     python -m pip install playwright pillow

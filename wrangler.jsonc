@@ -1,5 +1,5 @@
 // GTQC — site public gtqc.net (Worker « gtqc », relié au dépôt GitHub : déployé à chaque Push).
-// Le Worker (site/worker.js) passe en premier et ne sert que maquette/ et assets/.
+// Le Worker (site/worker.js) passe en premier et ne sert que public/ et assets/.
 {
   "name": "gtqc",
   "main": "site/worker.js",

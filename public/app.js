@@ -104,7 +104,8 @@
       : nxt && nxt.course_id === m.course_id ? `<span class="badge next">Prochaine course</span>` : `<span class="badge">À venir</span>`;
     const src = G.traceSrc(m);
     $("event").innerHTML = `
-      ${src ? `<img class="trace" src="${src}" alt="" onerror="this.classList.add('missing')">` : ""}
+      ${src ? `<img class="trace" src="${src}" alt="Tracé de ${esc(c.nom || m.circuit_id)}" onerror="this.classList.add('missing')">` : ""}
+      <p class="tagline">Gran Turismo Québec · Ligue PS5 Gran Turismo 7</p>
       <div class="badges"><span class="badge">${esc(G.label(m))}</span>${badge}</div>
       <h1>${esc(c.nom || m.circuit_id)}</h1>
       <div class="where">${G.flag(c.code_pays)} ${esc(c.layout && c.layout !== "Complet" ? c.layout : c.pays || "")}</div>
@@ -112,7 +113,7 @@
       ${lobbyRow}
       ${extra}
       <div class="ctas"><button class="pill-btn" type="button" id="openDrawer">${res.length ? "Voir les résultats" : setNote && !m.reglages_caches ? "Voir les réglages" : "Voir la manche"}</button>
-      ${(() => { const v = G.vods(m.course_id)[0]; return v ? `<a class="pill-btn ghost" href="${esc(v.url)}" target="_blank" rel="noopener">Revoir la course</a>` : ""; })()}
+      ${(() => { const v = G.vods(m.course_id)[0]; return v ? `<a class="pill-btn ghost" href="${esc(v.url)}" target="_blank" rel="noopener">Revoir la course</a>` : `<a class="pill-btn ghost" href="rejoindre.html">Rejoindre la ligue</a>`; })()}
       ${setNote}</div>`;
     $("openDrawer").addEventListener("click", openDrawer);
     clearInterval(timer);
@@ -154,7 +155,7 @@
         ${rows.length ? `<table class="mini">${rows.map((r, i) => `<tr><td>${r.position || i + 1}</td><td><a class="plink" href="pilotes.html#${esc(r.pilote_id)}">${esc(G.name(r.pilote_id))}</a>${G.yes(r.meilleur_tour) ? '<span class="fl">MT</span>' : ""}</td><td>${G.ptsLigne(r)}${Number(r.points_extra) ? `<sup class="extra" title="${esc((r.points_extra > 0 ? "+" : "") + r.points_extra + " : " + (r.extra_motif || ""))}">*</sup>` : ""}</td></tr>`).join("")}</table>
           ${rows.filter(r => Number(r.points_extra)).map(r => `<p class="extra-note">* ${esc(G.name(r.pilote_id))} : ${r.points_extra > 0 ? "+" : ""}${esc(r.points_extra)} pt${Math.abs(r.points_extra) > 1 ? "s" : ""}${r.extra_motif ? " (" + esc(r.extra_motif) + ")" : ""}</p>`).join("")}`
           : `<p class="muted">${G.isPast(m) ? "Aucun résultat saisi." : "Résultats après la course."}</p>`}
-        ${pl.map(x => `<div class="pen">${G.icon("flag", 16)} ${esc(G.name(x.pilote_id))} : ${esc(x.type === "Points" ? x.points + " pts" : x.type === "Temps" ? "+" + x.secondes + " s" : "avertissement")}</div>`).join("")}</div>`;
+        ${pl.map(x => `<div class="pen">${G.icon("flag", 16)} ${esc(G.name(x.pilote_id))} : ${esc(x.type === "Points" ? `${x.points} pt${Math.abs(x.points) > 1 ? "s" : ""}` : x.type === "Temps" ? "+" + x.secondes + " s" : "avertissement")}</div>`).join("")}</div>`;
     }).join("");
     $("drawerBody").innerHTML = `
       <div class="dr-head"><span class="badge" style="justify-self:start">${esc(G.label(m))}</span><h2 id="drawerTitle">${esc(c.nom)}</h2>

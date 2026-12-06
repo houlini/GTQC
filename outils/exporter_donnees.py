@@ -1,6 +1,6 @@
-"""Convertit un export .xlsx du Google Sheet GTQC_Base_Donnees en maquette/data.js (un objet par onglet).
+"""Convertit un export .xlsx du Google Sheet GTQC_Base_Donnees en public/data.js (un objet par onglet).
 
-Usage : python outils/exporter_donnees.py <export.xlsx | fichier JSON {content: base64} | maquette/data.js>
+Usage : python outils/exporter_donnees.py <export.xlsx | fichier JSON {content: base64} | public/data.js>
 (avec data.js : refiltre seulement les réglages des prochaines manches)
 
 Copie de secours du site : en ligne, le site lit l'API (apps-script/gtqc.gs), qui applique les mêmes règles.
@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 src = Path(sys.argv[1])
 
-# Onglets internes ou trop lourds : pas dans la maquette
+# Onglets internes ou trop lourds : pas dans le site public
 SKIP = {"Forfaits_Commandite", "Lobbys"}
 
 # Réglages d'une manche gardés secrets jusqu'à quelques jours avant la course (même liste que gtqc.gs)
@@ -47,7 +47,7 @@ def masquer_reglages(data, aujourdhui=None):
     return data
 
 
-dest = ROOT / "maquette" / "data.js"
+dest = ROOT / "public" / "data.js"
 if src.suffix.lower() == ".js":
     t = src.read_text(encoding="utf-8")
     data = masquer_reglages(json.loads(t[t.index("{"):t.rindex("}") + 1]))

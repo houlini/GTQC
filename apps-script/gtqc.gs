@@ -252,9 +252,10 @@ function inscrire(c) {
   const courriel = txt(c.courriel, 120).toLowerCase();
   const discord = txt(c.pseudo_discord, 60);
   if (!type) return { ok: false, erreur: 'type' };
-  if (!discord) return { ok: false, erreur: 'discord' };
+  if (type !== 'question' && !discord) return { ok: false, erreur: 'discord' };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courriel)) return { ok: false, erreur: 'courriel' };
   if (type !== 'question' && !txt(c.psn, 40)) return { ok: false, erreur: 'psn' };
+  if (type === 'question' && !txt(c.message, 2000)) return { ok: false, erreur: 'message' };
   if (!vrai(c.consentement)) return { ok: false, erreur: 'consentement' };
 
   // Une demande par courriel aux 10 minutes : protège contre les envois répétés
@@ -276,8 +277,9 @@ function inscrire(c) {
     if (notif) {
       try {
         const libelle = { ligue: 'Joindre la ligue', reserve: 'Pilote de réserve', question: 'Question' }[type];
-        MailApp.sendEmail(notif, `GTQC : nouvelle demande (${libelle}) de ${discord}`,
-          `Type : ${libelle}\nDiscord : ${discord}\n\nÀ traiter dans l'admin, onglet Inscriptions.`);
+        const qui = discord || courriel;
+        MailApp.sendEmail(notif, `GTQC : nouvelle demande (${libelle}) de ${qui}`,
+          `Type : ${libelle}\nContact : ${qui}\n\nÀ traiter dans l'admin, onglet Inscriptions.`);
       } catch (err) { console.warn('Courriel non envoyé :', err); }
     }
     return { ok: true, id };

@@ -57,7 +57,7 @@ Site en **français seulement**, à l'adresse GitHub Pages gratuite. Liens : Fac
 - **Captures des manches** (jeu ou diffusion) : envoyées depuis l'admin (réduites à 1920 px), rangées dans le dossier
   Drive « GTQC — Captures des manches » (lisible par lien) et listées dans l'onglet `Photos`. Le site les montre dans la
   fiche de la manche, avec une visionneuse.
-- **Site** : statique (GitHub Pages). `maquette/chargeur.js` lit l'API, ou `data.js` (export de secours) tant que
+- **Site** : statique (`public/`). `public/chargeur.js` lit l'API, ou `data.js` (export de secours) tant que
   l'API n'est pas en ligne.
 - **Classements calculés par le site** à partir de `Resultats` + `Penalites`, pour éviter les erreurs de formules à la main.
 - **Domaine** : **gtqc.net** (acheté le 18 oct. 2026, zone Cloudflare). Mise en ligne détaillée dans le [README](README.md#mise-en-ligne).

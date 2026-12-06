@@ -3,10 +3,14 @@
   const G = window.GT, D = G.D, { $, esc } = G;
   let season = G.current, filter = "tous";
 
+  const ordSup = n => String(n) === "1" ? "1<sup>er</sup>" : `${esc(n)}<sup>e</sup>`;
+  const ordTxt = n => String(n) === "1" ? "1er" : `${n}e`;
+  const pl = (n, s, p) => Math.abs(Number(n) || 0) > 1 ? p : s;
+
   // Avatar : colonne Pilotes.avatar (chemin sous assets/img/) si présente, sinon le casque GTQC × Vacecraft
   const avatar = id => {
     const own = (G.pilots[id] || {}).avatar;
-    return `<img class="avatar${own ? "" : " default"}" src="${G.IMG + esc(own || "casques/casque-avatar.jpg")}" alt="" loading="lazy">`;
+    return `<img class="avatar${own ? "" : " default"}" src="${G.IMG + esc(own || "casques/casque-avatar.jpg")}" alt="${esc(G.name(id))}" loading="lazy">`;
   };
 
   // ---------- Données d'une saison
@@ -39,7 +43,7 @@
           <span class="dname">${esc(G.name(p.id))}</span>
           <span class="dmeta">${esc([div, p.team && p.team.nom].filter(Boolean).join(" · "))}</span>
         </span>
-        <span class="dpts"><b>${esc(G.num(p.pts))}</b> pts${/^\d+$/.test(p.rank) ? ` · ${esc(p.rank)}<sup>e</sup>` : ""}</span>
+        <span class="dpts"><b>${esc(G.num(p.pts))}</b> ${pl(p.pts, "pt", "pts")}${/^\d+$/.test(p.rank) ? ` · ${ordSup(p.rank)}` : ""}</span>
       </a></li>`;
     }).join("") || `<li class="muted">Aucun pilote.</li>`;
   }
@@ -74,10 +78,10 @@
     const rows = st.rows.map(r => {
       const c = G.circ(r.m);
       const pos = r.r && r.r.position ? r.r.position : "";
-      const penTxt = r.pens.map(x => x.type === "Points" ? x.points + " pts" : x.type === "Temps" ? "+" + x.secondes + " s" : "avert.").join(", ");
+      const penTxt = r.pens.map(x => x.type === "Points" ? `${x.points} ${pl(x.points, "pt", "pts")}` : x.type === "Temps" ? "+" + x.secondes + " s" : "avert.").join(", ");
       return `<tr class="${r.counts ? "" : "nc"}"><td>M${r.m.manche}</td><td class="muted">${esc(G.fmtShort.format(G.asDate(r.m.date)).replace(".", ""))}</td>
         <td>${G.flag(c.code_pays)} ${esc(c.nom || "")}</td><td>${r.r && r.r.categorie_id ? `<span class="div-tag ${r.r.categorie_id}">${r.r.categorie_id}</span>` : ""}</td>
-        <td class="num">${pos ? pos + "<sup>e</sup>" : "–"}${r.r && G.yes(r.r.meilleur_tour) ? ' <span class="fl">MT</span>' : ""}</td>
+        <td class="num">${pos ? ordSup(pos) : "–"}${r.r && G.yes(r.r.meilleur_tour) ? ' <span class="fl">MT</span>' : ""}</td>
         <td class="pen">${esc(penTxt)}${r.r && Number(r.r.points_extra) ? `<span class="extra-note">${penTxt ? "<br>" : ""}${r.r.points_extra > 0 ? "+" : ""}${esc(r.r.points_extra)} extra${r.r.extra_motif ? " : " + esc(r.r.extra_motif) : ""}</span>` : ""}</td><td class="num b">${esc(G.num(r.pts))}${r.counts ? "" : '<span class="muted"> *</span>'}</td></tr>`;
     }).join("");
     $("detailView").innerHTML = `
@@ -85,15 +89,15 @@
       <div class="pd-hero t-${tag || "x"}">
         <div class="pd-avatar">${avatar(id)}${p.avatar ? "" : '<span class="pd-soon">Casque de la ligue</span>'}</div>
         <div class="pd-id">
-          <span class="pd-rank">${/^\d+$/.test(st.rank) ? st.rank + "<sup>e</sup> au classement" : esc(st.rank)}</span>
+          <span class="pd-rank">${/^\d+$/.test(st.rank) ? ordSup(st.rank) + " au classement" : esc(st.rank)}</span>
           <h1>${esc(p.pseudo)}</h1>
           <div class="pd-chips">${chips.map(c => `<span>${esc(c)}</span>`).join("")}</div>
           ${seasons.length > 1 ? `<div class="season-switch inline" id="pdSeason">${seasons.map(x => `<button type="button" aria-pressed="${x.saison_id === s}" data-s="${x.saison_id}">${esc(x.nom)}</button>`).join("")}</div>` : ""}
         </div>
       </div>
       <div class="sboxes">
-        ${box(G.num(st.pts), "points")}${box(st.races, "courses")}${box(st.wins, "victoires")}${box(st.podiums, "podiums")}
-        ${box(st.best ? st.best + "e" : "–", "meilleur résultat")}${box(st.fastest, "meilleurs tours")}${box(st.penalties, "pénalités")}
+        ${box(G.num(st.pts), pl(st.pts, "point", "points"))}${box(st.races, pl(st.races, "course", "courses"))}${box(st.wins, pl(st.wins, "victoire", "victoires"))}${box(st.podiums, pl(st.podiums, "podium", "podiums"))}
+        ${box(st.best ? ordTxt(st.best) : "–", "meilleur résultat")}${box(st.fastest, pl(st.fastest, "meilleur tour", "meilleurs tours"))}${box(st.penalties, pl(st.penalties, "pénalité", "pénalités"))}
       </div>
       ${spark(st.rows) ? `<div class="pd-block"><h2>Points cumulés</h2>${spark(st.rows)}</div>` : ""}
       <div class="pd-block"><h2>Résultats ${esc((G.seasons.find(x => x.saison_id === s) || {}).nom || "")}</h2>

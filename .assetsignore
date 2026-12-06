@@ -1,4 +1,4 @@
-# Fichiers envoyés à Cloudflare pour le site : seulement maquette/ et assets/ (le Worker ne sert rien d'autre)
+# Fichiers envoyés à Cloudflare pour le site : seulement public/ et assets/ (le Worker ne sert rien d'autre)
 .git
 .claude
 .wrangler
@@ -11,7 +11,8 @@ outils
 database
 /site
 *.md
-*.txt
+# .txt à la racine seulement (notes privées) : public/robots.txt doit partir
+/*.txt
 *.py
 *.ps1
 *.toml

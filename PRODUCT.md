@@ -51,7 +51,7 @@ Le site réussit quand :
   ligue, réserve ou question).
 - Admin derrière Cloudflare Access : Manches, Résultats, Grille, Réserves, Pilotes, VOD, Captures, Inscriptions,
   Journal.
-- Site statique (`maquette/`) servi par le Worker `gtqc` ; repli sur `maquette/data.js` si l'API ne répond pas.
+- Site statique (`public/`) servi par le Worker `gtqc` ; repli sur `public/data.js` si l'API ne répond pas.
 - Pilotes affichés par pseudo Discord seulement. Le PSN peut être public (depuis le 18 oct. 2026). Noms réels,
   courriels et Gridfinder restent privés, jamais dans le dépôt ni dans les données publiques.
 - Pas de page Team pour l'instant.

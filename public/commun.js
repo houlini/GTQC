@@ -1,10 +1,10 @@
-/* GTQC – fonctions communes aux pages de la maquette (données, calculs du classement, drapeaux, en-tête/pied).
+/* GTQC – fonctions communes aux pages du site (données, calculs du classement, drapeaux, en-tête/pied).
    Les données viennent de data.js (export du Google Sheet). */
 window.GT = (() => {
   const D = window.GTQC;
   // Onglets ajoutés pour l'admin : absents des anciens exports
   for (const k of ["Vods", "Photos", "Grilles", "Remplacements"]) D[k] = D[k] || [];
-  const IMG = /\/maquette\//.test(location.pathname) || location.protocol === "file:" ? "../assets/img/" : "assets/img/";
+  const IMG = /\/public\//.test(location.pathname) || location.protocol === "file:" ? "../assets/img/" : "assets/img/";
   const yes = v => v === true || v === "TRUE";
   const no = v => v === false || v === "FALSE";
   const cfg = Object.fromEntries(D.Config.map(r => [r.cle, r.valeur]));
@@ -202,8 +202,8 @@ window.GT = (() => {
       return s.site_web ? `<a href="${esc(s.site_web)}" target="_blank" rel="noopener" title="${esc(s.nom)}">${inner}</a>` : `<span title="${esc(s.nom)}">${inner}</span>`;
     }).join("");
     if ($("horaire")) $("horaire").innerHTML = ["D1", "D2"].map(cat => `<div class="sched-h">Division ${cat.slice(1)} (${cat})</div><dl class="sched">${(D.Horaire || []).filter(h => h.categorie_id === cat).sort((a, b) => a.ordre - b.ordre).map(h => `<dt>${esc(hm(h.heure))}</dt><dd>${esc(h.etape)}${h.duree ? " (" + esc(h.duree) + ")" : ""}</dd>`).join("")}</dl>`).join("");
-    if ($("links")) $("links").innerHTML = [["Facebook", cfg.facebook_url], ["Instagram", cfg.instagram_url], ["YouTube", cfg.youtube_url]].filter(l => l[1]).map(([n, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${n}</a></li>`).join("");
-    if ($("mail")) $("mail").textContent = cfg.courriel_contact || "";
+    if ($("links")) $("links").innerHTML = [["Discord", cfg.discord_url], ["Facebook", cfg.facebook_url], ["Instagram", cfg.instagram_url], ["YouTube", cfg.youtube_url]].filter(l => l[1]).map(([n, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${n}</a></li>`).join("");
+    if ($("mail")) { const m = cfg.courriel_contact || ""; $("mail").innerHTML = m ? `<a href="mailto:${esc(m)}">${esc(m)}</a>` : ""; }
     const bar = $("topbar"); const onScroll = () => bar.classList.toggle("solid", scrollY > 40);
     addEventListener("scroll", onScroll, { passive: true }); onScroll();
     // Menu mobile : le bouton ouvre la navigation en panneau sous l'en-tête
@@ -247,6 +247,8 @@ window.GT = (() => {
     refresh();
     setInterval(() => { if (!document.hidden) refresh(); }, 60000);
   }
+
+  if (document.body && document.body.dataset.page === "legal") chrome();
 
   return { D, IMG, yes, no, cfg, circuits, gt7, pilots, teams, $, esc, name, asDate, fmtLong, fmtShort, fmtMon, COLORS, num, flag,
     seasons, current, isCurrent, rounds, counted, results, pens, done, pilotRounds, isPast, nextRound, circ, layout, traceSrc,

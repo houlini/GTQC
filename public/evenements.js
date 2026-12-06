@@ -28,7 +28,7 @@
   };
   const traceDe = e => { const c = circuitDe(e); return c && c.layout ? `${G.IMG}circuits/traces/${c.layout.replace(/-reverse$/, "")}.png` : ""; };
   const statutTxt = e => fini(e) ? "Terminé" : e.statut === "Prévu" ? "Confirmé" : e.statut || "À venir";
-  const quand = e => [G.fmtLong.format(G.asDate(e.date)), e.heure ? G.hm(e.heure) : "heure à confirmer"].join(" · ");
+  const quand = e => [G.fmtLong.format(G.asDate(e.date)), e.heure ? G.hm(e.heure) : (fini(e) ? "" : "heure à confirmer")].filter(Boolean).join(" · ");
 
   // ---------- En vedette
   if (prochain) {
@@ -38,7 +38,7 @@
       <div class="ev-photo" aria-hidden="true" style="background-image:url('${esc(srcImage(prochain.image || PHOTO_DEFAUT, 1920))}')"></div>
       <div class="ev-hero-in">
         <div class="ev-badges"><span class="badge next">Prochain événement</span><span class="badge">${esc(THEMES[theme(prochain)])}</span></div>
-        <h2>${esc(prochain.titre)}</h2>
+        <h1>${esc(prochain.titre)}</h1>
         <p class="ev-when">${esc(quand(prochain))}</p>
         ${c ? `<p class="ev-where">${esc(c.nom)}</p>` : ""}
         ${prochain.description ? `<p class="ev-desc">${esc(prochain.description)}</p>` : ""}
@@ -56,9 +56,11 @@
     };
     tic(); setInterval(tic, 1000);
   } else {
+    const fb = G.cfg.facebook_url ? `<a href="${esc(G.cfg.facebook_url)}" target="_blank" rel="noopener">Facebook</a>` : "Facebook";
+    const ig = G.cfg.instagram_url ? `<a href="${esc(G.cfg.instagram_url)}" target="_blank" rel="noopener">Instagram</a>` : "Instagram";
     $("hero").className = "ev-hero th-ligue";
-    $("hero").innerHTML = `<div class="ev-photo" aria-hidden="true" style="background-image:url('${G.IMG + PHOTO_DEFAUT}')"></div><div class="ev-hero-in"><div class="ev-badges"><span class="badge">Événements</span></div><h2>Prochain événement bientôt annoncé</h2>
-      <p class="ev-when">Suis la ligue sur Facebook et Instagram pour ne rien manquer.</p></div>`;
+    $("hero").innerHTML = `<div class="ev-photo" aria-hidden="true" style="background-image:url('${G.IMG + PHOTO_DEFAUT}')"></div><div class="ev-hero-in"><div class="ev-badges"><span class="badge">Événements</span></div><h1>Prochain événement bientôt annoncé</h1>
+      <p class="ev-when">Suis la ligue sur ${fb} et ${ig} pour ne rien manquer.</p></div>`;
   }
 
   // ---------- Cartes
@@ -69,7 +71,7 @@
         <span class="ev-chip"><b>${esc(fmtJour.format(d))}</b>${esc(fmtMois.format(d).replace(".", ""))}</span>
         <span class="ev-kind">${esc(THEMES[theme(e)])}</span>
         ${e.image ? `<img class="ev-cover" src="${esc(srcImage(e.image, 800))}" alt="Affiche : ${esc(e.titre)}" loading="lazy">`
-          : tr ? `<img src="${tr}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+          : tr ? `<img src="${tr}" alt="Tracé de ${esc(c ? c.nom : e.titre)}" loading="lazy" onerror="this.remove()">` : ""}
       </div>
       <div class="ev-card-body">
         <h3>${esc(e.titre)}</h3>

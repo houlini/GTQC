@@ -21,7 +21,7 @@
     document.head.appendChild(l);
   };
   scripts.forEach(src => prechargement(src, "script"));
-  const IMG = /\/maquette\//.test(location.pathname) || location.protocol === "file:" ? "../assets/img/" : "assets/img/";
+  const IMG = /\/public\//.test(location.pathname) || location.protocol === "file:" ? "../assets/img/" : "assets/img/";
   prechargement(IMG + "logo/gtqc-logo-fonce-web.webp", "image");
 
   const depuisApi = async () => {
