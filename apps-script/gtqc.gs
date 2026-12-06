@@ -8,7 +8,7 @@
      inscrire  → formulaire « Rejoindre » (onglet privé _Inscriptions)
    Actions admin (Worker gtqc-admin, derrière Cloudflare Access ; courriel dans _Admins) :
      etat, manche, resultats, penalites, vods, photo, photos, psn, pilote, engagement, grille,
-     remplacements, inscription, demande, demandeStatut, demandeCapture, demandeVoir, demandeMessage (onglets privés _Demandes et _Demandes_Messages), evenement, evenementImage, logo, couleurs
+     remplacements, inscription, demande, demandeStatut, demandeCapture, demandeVoir, demandeMessage (onglets privés _Demandes et _Demandes_Messages), evenement, evenementImage, logo, couleurs, resultatsCorriger, photosDeplacer
 
    Onglets dont le nom commence par « _ » : jamais publiés.
    Propriétés du script (Paramètres du projet → Propriétés du script) :
@@ -46,7 +46,7 @@ function router(e, corps) {
 
     const admin = adminDe(p.courriel);
     if (!admin) return { ok: false, erreur: 'admin' };
-    const actions = { etat, manche, resultats, penalites, vods, photo, photos, capture, psn, pilote, engagement, grille, remplacements, inscription, demande, demandeStatut, demandeCapture, demandeVoir, demandeMessage, evenement, evenementImage, logo, couleurs };
+    const actions = { etat, manche, resultats, penalites, vods, photo, photos, capture, psn, pilote, engagement, grille, remplacements, inscription, demande, demandeStatut, demandeCapture, demandeVoir, demandeMessage, evenement, evenementImage, logo, couleurs, resultatsCorriger, photosDeplacer };
     const f = actions[p.action];
     if (!f) return { ok: false, erreur: 'action' };
     if (f === etat) return etat(admin);
@@ -332,6 +332,42 @@ function resultats(c) {
   remplacerLignes('Resultats', x => x.course_id === c.course_id && x.categorie_id === c.categorie_id, lignes);
   if (vrai(c.terminer)) enregistrerLigne('Manches', x => x.course_id === c.course_id, { course_id: c.course_id, statut: 'Terminée' });
   return { ok: true, lignes, resume: `${c.course_id} ${c.categorie_id} : ${lignes.length} pilotes` };
+}
+
+/** Correction des résultats d'une manche (un lobby, ou les deux si categorie_id est vide) :
+    action « vider » (supprimés) ou « deplacer » vers une autre manche (vers), avec les pénalités de ces pilotes
+    et les captures de vérification. La manche vidée repasse « À venir » ; celle qui reçoit passe « Terminée ». */
+function resultatsCorriger(c) {
+  const de = c.course_id, cat = c.categorie_id || '', vers = c.vers || '';
+  if (!de || !['vider', 'deplacer'].includes(c.action)) return { ok: false, erreur: 'champs' };
+  if (c.action === 'deplacer' && (!vers || vers === de)) return { ok: false, erreur: 'champs' };
+  const duLobby = cid => x => x.course_id === cid && (!cat || (x.categorie_id || '') === cat);
+  const lignes = lire('Resultats').lignes.filter(duLobby(de));
+  if (!lignes.length) return { ok: false, erreur: 'introuvable' };
+  if (c.action === 'deplacer' && lire('Resultats').lignes.some(duLobby(vers)) && !c.remplacer) return { ok: false, erreur: 'destination' };
+  const ids = new Set(lignes.map(l => l.pilote_id));
+  const pens = lire('Penalites').lignes.filter(x => x.course_id === de && ids.has(x.pilote_id));
+  const verifs = lire('Photos').lignes.filter(x => duLobby(de)(x) && x.source === 'Résultats');
+  remplacerLignes('Resultats', duLobby(de), []);
+  if (pens.length) remplacerLignes('Penalites', x => x.course_id === de && ids.has(x.pilote_id), []);
+  if (c.action === 'deplacer') {
+    remplacerLignes('Resultats', duLobby(vers), lignes.map(l => Object.assign({}, l, { course_id: vers })));
+    pens.forEach(p => enregistrerLigne('Penalites', () => false, Object.assign({}, p, { course_id: vers })));
+    verifs.forEach(p => enregistrerLigne('Photos', x => x.photo_id === p.photo_id, { photo_id: p.photo_id, course_id: vers }));
+    enregistrerLigne('Manches', x => x.course_id === vers, { course_id: vers, statut: 'Terminée' });
+  } else {
+    verifs.forEach(p => { try { DriveApp.getFileById(p.photo_id).setTrashed(true); } catch (err) { console.warn('Fichier introuvable :', p.photo_id); } });
+    if (verifs.length) remplacerLignes('Photos', x => verifs.some(v => v.photo_id === x.photo_id), []);
+  }
+  if (!lire('Resultats').lignes.some(x => x.course_id === de)) enregistrerLigne('Manches', x => x.course_id === de, { course_id: de, statut: 'À venir' });
+  return { ok: true, resume: `${de} ${cat || 'D1+D2'} : ${lignes.length} résultats ${c.action === 'deplacer' ? 'déplacés vers ' + vers : 'supprimés'}` };
+}
+/** Captures de manche (onglet Captures) déplacées vers une autre manche. */
+function photosDeplacer(c) {
+  if (!c.vers || !Array.isArray(c.photo_ids) || !c.photo_ids.length) return { ok: false, erreur: 'champs' };
+  let ordre = lire('Photos').lignes.filter(x => x.course_id === c.vers).length;
+  c.photo_ids.forEach(id => enregistrerLigne('Photos', x => x.photo_id === id, { photo_id: id, course_id: c.vers, ordre: ++ordre }));
+  return { ok: true, resume: `${c.photo_ids.length} capture(s) vers ${c.vers}` };
 }
 
 function penalites(c) {

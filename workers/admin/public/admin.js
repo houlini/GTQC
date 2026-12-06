@@ -57,6 +57,7 @@
     format: "format d'image non accepté (JPEG, PNG ou WebP).",
     introuvable: "élément introuvable (déjà supprimé ?).",
     trop: "5 captures au plus par demande.",
+    destination: "la manche choisie a déjà des résultats pour ce lobby : coche « Remplacer ceux qui y sont déjà » ou vide-la d'abord.",
     route: "action inconnue du serveur (l'admin en ligne n'est pas à jour).",
     responsable: "seul le responsable (rôle « responsable » dans _Admins) peut changer le statut d'une demande.",
   };
@@ -277,6 +278,14 @@
           <label class="check"><input type="checkbox" id="terminer" ${m.statut === "Terminée" ? "checked" : ""}> Marquer la manche comme terminée</label>
           <div class="adm-actions"><button type="button" class="btn" id="saveRes">Enregistrer les résultats</button>${b.modifie ? `<span class="warn-txt">Modifications non enregistrées</span><button type="button" class="lien" id="annulerRes">Annuler les modifications</button>` : ""}<span class="muted">Points calculés avec le barème du lobby${bonus ? ` (+${bonus} meilleur tour)` : ""}.</span></div>
           ${blocVerif(m.course_id, ui.lobby)}
+          ${resultatsDe(m.course_id).length ? `<details class="corriger"><summary>Corriger : supprimer ou déplacer ces résultats</summary>
+            <p class="muted">Pour des résultats entrés dans la mauvaise manche. Les pénalités de ces pilotes et la capture de vérification suivent. Une manche sans résultats repasse « À venir ».</p>
+            <div class="adm-actions"><label class="inline">Quoi <select id="corCat">${options([[ui.lobby, `Lobby ${ui.lobby.slice(1)} seulement (${resultatsDe(m.course_id).filter(r => r.categorie_id === ui.lobby).length})`], [ui.lobby === "D1" ? "D2" : "D1", `Lobby ${ui.lobby === "D1" ? 2 : 1} seulement (${resultatsDe(m.course_id).filter(r => r.categorie_id !== ui.lobby).length})`], ["", `Les deux lobbys (${resultatsDe(m.course_id).length})`]], ui.lobby)}</select></label></div>
+            <div class="adm-actions"><label class="inline">Déplacer vers <select id="corVers">${options(manches().filter(x => x.course_id !== m.course_id).map(x => [x.course_id, nomManche(x)]), "", "Choisir la manche")}</select></label>
+              <label class="check"><input type="checkbox" id="corRemplacer"> Remplacer ceux qui y sont déjà</label>
+              <button type="button" class="btn ghost" id="corDeplacer">Déplacer</button></div>
+            <div class="adm-actions"><button type="button" class="btn danger" id="corVider">Supprimer ces résultats</button></div>
+          </details>` : ""}
         </div>
       </div>
       <div class="adm-card"><h2>Pénalités de la manche</h2>
@@ -595,7 +604,8 @@
           <div class="adm-actions"><select data-k="categorie_id">${options([["D1", "Lobby 1"], ["D2", "Lobby 2"]], p.categorie_id, "Les deux")}</select>
             <label class="check"><input type="checkbox" data-k="publier" ${no(p.publier) ? "" : "checked"}> Visible</label></div>
           <div class="adm-actions"><button type="button" class="lien" data-phup="${i}" aria-label="Avant">←</button><button type="button" class="lien" data-phdown="${i}" aria-label="Après">→</button>
-            <a class="lien" href="${esc(srcPhoto(p, 1920))}" target="_blank" rel="noopener">Voir</a><button type="button" class="lien" data-phdel="${i}">Retirer</button></div></figure>`).join("") || `<p class="muted">Aucune capture pour cette manche.</p>`}</div>
+            <a class="lien" href="${esc(srcPhoto(p, 1920))}" target="_blank" rel="noopener">Voir</a><button type="button" class="lien" data-phdel="${i}">Retirer</button></div>
+          ${p.photo_id && !String(p.photo_id).startsWith("demo-") ? `<select data-phmove="${esc(p.photo_id)}" aria-label="Déplacer vers une autre manche">${options(ms.filter(x => x.course_id !== m.course_id).map(x => [x.course_id, "Déplacer vers M" + x.manche + " · " + (circuit(x.circuit_id).nom || "")]), "", "Déplacer vers…")}</select>` : ""}</figure>`).join("") || `<p class="muted">Aucune capture pour cette manche.</p>`}</div>
         <div class="adm-actions"><button type="button" class="btn" id="savePh">Enregistrer légendes et ordre</button><span class="muted">Une capture retirée va à la corbeille de Drive.</span></div>
       </div>`;
   }
@@ -884,6 +894,8 @@
 
   function render() {
     document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === tab ? "page" : "false"));
+    // Mobile : l'onglet choisi reste visible dans la ligne d'onglets qui défile
+    const actif = document.querySelector(`#tabs [data-tab="${tab}"]`); if (actif && actif.scrollIntoView) actif.scrollIntoView({ block: "nearest", inline: "nearest" });
     const n = D._Inscriptions.filter(x => !x.statut || x.statut === "Nouvelle").length;
     $("nbInscr").textContent = n ? n : "";
     const nd = D._Demandes.filter(x => !x.statut || x.statut === "Nouvelle").length;
@@ -902,6 +914,7 @@
     if (t.id === "absManche") { ui.abs = t.value; ui.absBrouillon = null; return render(); }
     if (t.id === "vodManche") { ui.vod = t.value; ui.vodB = null; return render(); }
     if (t.id === "phManche") { ui.ph = t.value; ui.phB = null; return render(); }
+    if (t.dataset.phmove && t.value) { const vers = t.value, mv = D.Manches.find(x => x.course_id === vers); if (!confirm(`Déplacer cette capture vers ${nomManche(mv)} ?`)) { t.value = ""; return; } envoyer("photosDeplacer", { photo_ids: [t.dataset.phmove], vers }, `Capture déplacée vers M${mv.manche}`).then(r => { if (r.ok) { ui.phB = null; render(); } }); return; }
     if (t.id === "phLobby") { ui.phLobby = t.value; return; }
     if (t.id === "phSource") { ui.phSource = t.value; return; }
     if (t.id === "phFichiers" && t.files.length) { envoyerPhotos(t.files); return; }
@@ -1019,6 +1032,23 @@
       delete ui.brouillons[ui.brouillon.cle];
       if (ui.capturesLues && ui.capturesLues.cle === ui.brouillon.cle) ui.capturesLues = null;
       return render();
+    }
+    if (t.id === "corVider" || t.id === "corDeplacer") {
+      const cid = ui.res, cat = $("corCat").value, vers = $("corVers").value, mm = D.Manches.find(x => x.course_id === cid);
+      const n = resultatsDe(cid).filter(r => !cat || r.categorie_id === cat).length, quoi = cat ? `du Lobby ${cat.slice(1)}` : "des deux lobbys";
+      if (!n) return toast("Aucun résultat à corriger pour ce choix.", "warn");
+      if (t.id === "corDeplacer") {
+        if (!vers) return toast("Choisis la manche où mettre ces résultats.", "err");
+        const mv = D.Manches.find(x => x.course_id === vers);
+        if (!confirm(`Déplacer les ${n} résultats ${quoi} de ${nomManche(mm)} vers ${nomManche(mv)} ?`)) return;
+        const r = await envoyer("resultatsCorriger", { action: "deplacer", course_id: cid, categorie_id: cat, vers, remplacer: $("corRemplacer").checked }, `Résultats déplacés vers M${mv.manche}`);
+        if (r.ok) { Object.keys(ui.brouillons || {}).filter(k => k.startsWith(cid) || k.startsWith(vers)).forEach(k => delete ui.brouillons[k]); ui.res = vers; render(); }
+        return;
+      }
+      if (!confirm(`Supprimer les ${n} résultats ${quoi} de ${nomManche(mm)} ? Les pénalités de ces pilotes et la capture de vérification seront retirées aussi. Ça ne se défait pas.`)) return;
+      const r = await envoyer("resultatsCorriger", { action: "vider", course_id: cid, categorie_id: cat }, "Résultats supprimés");
+      if (r.ok) { Object.keys(ui.brouillons || {}).filter(k => k.startsWith(cid)).forEach(k => delete ui.brouillons[k]); render(); }
+      return;
     }
     if (t.id === "saveRes") {
       if (L.some(l => !l.pilote_id)) return toast("Chaque ligne doit avoir un pilote.", "err");

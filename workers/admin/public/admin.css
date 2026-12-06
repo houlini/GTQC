@@ -174,3 +174,26 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .verif-coul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; }
 .verif-coul .ok { color: var(--ok); }
 .verif-coul .non { color: var(--err); font-weight: 600; }
+/* Mobile : en-tête sur 2 lignes (marque, Signaler, compte), onglets sur une ligne qui défile ; tableaux défilants */
+@media (max-width: 760px) {
+  .adm-top { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "marque signaler" "onglets onglets"; gap: 8px; padding: 8px 12px 6px; }
+  .adm-brand { grid-area: marque; align-self: center; }
+  #signaler { grid-area: signaler; }
+  .adm-moi { display: none; }
+  .adm-tabs { grid-area: onglets; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 0 12px 4px; scroll-padding: 0 12px; -webkit-overflow-scrolling: touch; }
+  .adm-tabs::-webkit-scrollbar { display: none; }
+  .adm-tabs button { flex: none; padding: 8px 12px; }
+  .adm > * { min-width: 0; }
+  .adm-table { display: block; overflow-x: auto; white-space: nowrap; }
+  .adm-table td, .adm-table th { white-space: nowrap; }
+  .adm-head h1 { font-size: 24px; }
+  .filtres input[type="search"] { width: 100%; }
+  .adm-toast { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+}
+.corriger { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 10px; }
+.corriger summary { cursor: pointer; font-weight: 700; color: var(--muted); }
+.corriger[open] summary { color: var(--ink); margin-bottom: 4px; }
+.btn.danger { background: rgba(255,122,122,.16); color: var(--err); }
+.btn.danger:hover { background: var(--err); color: #1a0606; }
+.ph select[data-phmove] { width: 100%; }
+@media (max-width: 760px) { .adm-table select, .adm-table input:not([type="checkbox"]):not([type="radio"]) { min-width: 120px; } .adm-table input.court { min-width: 70px; } }
