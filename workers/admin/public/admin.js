@@ -789,11 +789,12 @@
   }
   /* ---------- Site : logo (Config.logo_fond_fonce) ---------- */
   const LOGO_ORIGINE = "https://gtqc.net/assets/img/logo/gtqc-logo-fonce-web.webp";
-  const srcLogo = v => !v ? LOGO_ORIGINE : /^https:\/\/lh3\./.test(v) ? `${v}=h264-rw` : /^https?:|^data:/.test(v) ? v : "https://gtqc.net/assets/img/" + v;
+  const srcLogo = v => !v ? LOGO_ORIGINE : /^https:\/\/lh3\./.test(v) ? `${v}=s0` : /^https?:|^data:/.test(v) ? v : "https://gtqc.net/assets/img/" + v;
   // Logos fournis avec le site (dans le dépôt, assets/img/logo/) ; valeur '' = logo par défaut
   const LOGOS_SITE = [
     { valeur: "", nom: "Nouveau logo horizontal (2026)" },
     { valeur: "logo/gtqc-badge-v2-web.webp", nom: "Nouveau blason / écusson (2026)" },
+    { valeur: "logo/gtqc-logo-classique-3d.png", nom: "Logo classique 3D (2026)" },
     { valeur: "logo/gtqc-logo-classique-web.webp", nom: "Logo classique" },
   ];
   function vueSite() {
