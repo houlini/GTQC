@@ -37,7 +37,7 @@
       await new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "../../../public/data.js"; s.onload = ok; s.onerror = ko; document.head.append(s); });
       D = window.GTQC; demo = true; $("demo").hidden = false; $("moi").textContent = "démo"; ui.moi = { courriel: "démo", responsable: true };
     }
-    for (const k of ["Vods", "Photos", "_PSN", "Grilles", "Remplacements", "_Inscriptions", "_Journal", "_Demandes", "_Demandes_Messages", "Engagements", "Penalites", "Manches_Categories"]) D[k] = D[k] || [];
+    for (const k of ["Vods", "Photos", "_PSN", "Grilles", "Remplacements", "_Inscriptions", "_Journal", "_Demandes", "_Demandes_Messages", "_Logos", "Engagements", "Penalites", "Manches_Categories"]) D[k] = D[k] || [];
     saison = saison || cfg().saison_courante || "S02";
     return true;
   }
@@ -57,6 +57,7 @@
     format: "format d'image non accepté (JPEG, PNG ou WebP).",
     introuvable: "élément introuvable (déjà supprimé ?).",
     trop: "5 captures au plus par demande.",
+    logo_actuel: "ce logo est utilisé sur le site : choisis-en un autre avant de le retirer.",
     destination: "la manche choisie a déjà des résultats pour ce lobby : coche « Remplacer ceux qui y sont déjà » ou vide-la d'abord.",
     route: "action inconnue du serveur (l'admin en ligne n'est pas à jour).",
     responsable: "seul le responsable (rôle « responsable » dans _Admins) peut changer le statut d'une demande.",
@@ -789,22 +790,29 @@
   /* ---------- Site : logo (Config.logo_fond_fonce) ---------- */
   const LOGO_ORIGINE = "https://gtqc.net/assets/img/logo/gtqc-logo-fonce-web.webp";
   const srcLogo = v => !v ? LOGO_ORIGINE : /^https:\/\/lh3\./.test(v) ? `${v}=h264` : /^https?:|^data:/.test(v) ? v : "https://gtqc.net/assets/img/" + v;
+  // Logos fournis avec le site (dans le dépôt, assets/img/logo/) ; valeur '' = logo par défaut
+  const LOGOS_SITE = [{ valeur: "", nom: "Nouveau logo (2026)" }, { valeur: "logo/gtqc-logo-classique-web.webp", nom: "Logo classique" }];
   function vueSite() {
     const actuel = cfg().logo_fond_fonce || "", nouveau = ui.logoNouveau;
+    const logos = [...LOGOS_SITE.map(l => ({ ...l, site: true })), ...(D._Logos || []).map(l => ({ valeur: l.url, nom: l.nom || "Logo", id: l.id, date: l.ajoute_le }))];
+    // Un logo publié qui n'est plus dans la liste (ancien envoi) reste visible pour pouvoir le remplacer
+    if (actuel && !logos.some(l => l.valeur === actuel)) logos.push({ valeur: actuel, nom: "Logo envoyé (avant la bibliothèque)" });
     return `<div class="adm-head"><h1>Site</h1></div>
       <div class="adm-card"><h2>Logo</h2>
-        <p class="muted">Affiché en haut à gauche de chaque page du site et dans le pied de page, sur fond foncé. Prends un PNG ou un WebP avec fond transparent (un SVG est converti) : il est réduit à 264 px de haut, assez net pour tous les écrans. Le site public change dans les 5 minutes.</p>
-        <div class="logo-apercus">
-          <figure><figcaption>${actuel ? "Logo actuel (envoyé depuis l'admin)" : "Logo actuel (logo d'origine du site)"}</figcaption><div class="logo-fond"><img src="${esc(srcLogo(actuel))}" alt="Logo actuel"></div></figure>
-          ${nouveau ? `<figure><figcaption>Nouveau logo (pas encore publié)</figcaption><div class="logo-fond"><img src="${esc(nouveau.apercu)}" alt="Nouveau logo"></div><div class="logo-fond petit"><img src="${esc(nouveau.apercu)}" alt="">Taille réelle dans l'en-tête</div></figure>` : ""}
-        </div>
-        <div class="adm-actions"><label class="btn ghost file">Choisir un logo…<input type="file" id="logoFichier" accept="image/png,image/webp,image/svg+xml" hidden></label>
-          ${nouveau ? `<button type="button" class="btn" data-logopub>Publier ce logo</button><button type="button" class="lien" data-logoannule>Annuler</button>` : ""}
-          ${actuel && !nouveau ? `<button type="button" class="btn ghost" data-logoorigine>Revenir au logo d'origine</button>` : ""}</div>
+        <p class="muted">Affiché en haut à gauche de chaque page du site et dans le pied de page, sur fond foncé. Choisis un logo dans la bibliothèque, ou ajoutes-en un (PNG ou WebP à fond transparent ; un SVG est converti, réduit à 264 px de haut). Le site public change dans les 5 minutes.</p>
+        <ul class="logo-biblio">${logos.map(l => { const on = l.valeur === actuel;
+          return `<li class="${on ? "on" : ""}"><div class="logo-fond"><img src="${esc(srcLogo(l.valeur))}" alt="${esc(l.nom)}"></div>
+            <div class="logo-info"><b>${esc(l.nom)}</b><span class="muted">${l.site ? "Fourni avec le site" : l.date ? "Ajouté le " + esc(l.date) : ""}</span></div>
+            <div class="adm-actions">${on ? `<span class="tag Faite">Logo actuel</span>` : `<button type="button" class="btn ghost petit" data-logochoix="${esc(l.valeur)}">Utiliser ce logo</button>`}
+              ${l.id && !on ? `<button type="button" class="lien" data-logoretire="${esc(l.id)}">Retirer</button>` : ""}</div></li>`; }).join("")}</ul>
+        <h3>Ajouter un logo</h3>
+        ${nouveau ? `<div class="logo-apercus"><figure><figcaption>Aperçu</figcaption><div class="logo-fond"><img src="${esc(nouveau.apercu)}" alt="Nouveau logo"></div><div class="logo-fond petit"><img src="${esc(nouveau.apercu)}" alt="">Taille réelle dans l'en-tête</div></figure></div>
+          <div class="adm-actions"><label class="inline">Nom <input id="logoNom" value="${esc(ui.logoNom || "")}" placeholder="ex. Logo Noël" maxlength="40"></label>
+            <button type="button" class="btn ghost" data-logoajout>Ajouter à la bibliothèque</button><button type="button" class="btn" data-logoajoutpub>Ajouter et utiliser</button><button type="button" class="lien" data-logoannule>Annuler</button></div>`
+        : `<div class="adm-actions"><label class="btn ghost file">Choisir une image…<input type="file" id="logoFichier" accept="image/png,image/webp,image/svg+xml" hidden></label></div>`}
       </div>
       ${blocCouleurs()}`;
-  }
-  /* ---------- Site : couleurs (Config.theme_*), responsable seulement ---------- */
+  }  /* ---------- Site : couleurs (Config.theme_*), responsable seulement ---------- */
   const THEMES_COUL = [
     { nom: "Défaut", accent: "#E6FF00", fond: "#00162B", bleu: "#0048FF" },
     { nom: "Noël", accent: "#FF2D2D", fond: "#08180F", bleu: "#1F7A4D" },
@@ -920,6 +928,7 @@
     if (t.id === "phFichiers" && t.files.length) { envoyerPhotos(t.files); return; }
     if (t.id === "luFichiers" && t.files.length) { lireCaptures(t.files); return; }
     if (t.dataset.coul) { ui.coul = { ...ui.coul, [t.dataset.coul]: t.value, nom: t.dataset.coul === "fin" ? ui.coul.nom : "Personnalisé" }; return render(); }
+    if (t.id === "logoNom") { ui.logoNom = t.value; return; }
     if (t.id === "logoFichier" && t.files.length) { preparerLogo(t.files[0]).then(l => { ui.logoNouveau = l; render(); }).catch(err => toast("Image illisible : " + err.message, "err")); t.value = ""; return; }
     if (t.id === "evImage" && t.files.length) { envoyerImageEvenement(t.files[0]); t.value = ""; return; }
     const ph = t.closest("[data-ph]");
@@ -987,14 +996,18 @@
       return;
     }
     if ("couldefaut" in d) { if (confirm("Revenir aux couleurs par défaut du site ?")) { const r = await envoyer("couleurs", { defaut: true }, "Couleurs par défaut"); if (r.ok && !r.demo) { ui.coul = null; render(); } } return; }
-    if ("logoannule" in d) { ui.logoNouveau = null; return render(); }
-    if ("logopub" in d) {
-      const r = await envoyer("logo", { data: ui.logoNouveau.data, mime: ui.logoNouveau.mime }, "Logo");
-      if (r.ok && !r.demo) { ui.logoNouveau = null; render(); }
+    if ("logoannule" in d) { ui.logoNouveau = null; ui.logoNom = ""; return render(); }
+    if ("logoajout" in d || "logoajoutpub" in d) {
+      const nom = ($("logoNom").value || "").trim() || "Logo", pub = "logoajoutpub" in d;
+      const r = await envoyer("logo", { data: ui.logoNouveau.data, mime: ui.logoNouveau.mime, nom, publier: pub }, pub ? `Logo ${nom} publié` : `Logo ${nom} ajouté`);
+      if (r.ok && !r.demo) { ui.logoNouveau = null; ui.logoNom = ""; render(); }
       return;
     }
-    if ("logoorigine" in d) { if (confirm("Revenir au logo d'origine du site ?")) envoyer("logo", { retour: true }, "Logo d'origine"); return; }
-    if ("evnew" in d) { ui.ev = "nouveau"; ui.evImage = undefined; return render(); }
+    if (d.logochoix !== undefined) {
+      const l = d.logochoix; if (!confirm("Utiliser ce logo sur tout le site ?")) return;
+      return envoyer("logo", { choisir: l }, "Logo");
+    }
+    if (d.logoretire) { if (confirm("Retirer ce logo de la bibliothèque ? Le fichier va à la corbeille de Drive.")) envoyer("logo", { retirer: d.logoretire }, "Logo retiré"); return; }    if ("evnew" in d) { ui.ev = "nouveau"; ui.evImage = undefined; return render(); }
     if (d.evedit) { ui.ev = d.evedit; ui.evImage = undefined; render(); return $("fEvenement").scrollIntoView({ behavior: "smooth" }); }
     if ("evcancel" in d) { ui.ev = null; ui.evImage = undefined; return render(); }
     if ("evsansimage" in d) { ui.evImage = ""; return apercuEvenement(); }

@@ -643,20 +643,38 @@ function evenementImage(c) {
 /* ---------- Logo du site (Config.logo_fond_fonce) ---------- */
 /** Nouveau logo (PNG ou WebP, transparence gardée) : fichier Drive lisible par lien, adresse écrite dans Config.
     Sans image (c.retour) : Config vidée, le site reprend son logo d'origine. */
+/** Bibliothèque de logos (onglet privé _Logos) et logo publié (Config.logo_fond_fonce).
+    c.choisir : publie ce logo ('' = logo par défaut du site, chemin sous assets/img/ ou adresse Drive).
+    c.data (+ c.nom, c.publier) : ajoute un logo envoyé (PNG ou WebP) à la bibliothèque, et le publie si demandé.
+    c.retirer : retire un logo envoyé de la bibliothèque (refusé s'il est publié). c.retour : ancien nom de « choisir '' ». */
 function logo(c) {
-  let url = '';
-  if (!c.retour) {
-    if (!c.data || !['image/png', 'image/webp'].includes(c.mime)) return { ok: false, erreur: 'format' };
+  const publier = valeur => enregistrerLigne('Config', x => x.cle === 'logo_fond_fonce', { cle: 'logo_fond_fonce', valeur, description: "Logo du site sur fond foncé (vide = logo par défaut du site)" });
+  if (c.retirer) {
+    const l = lire('_Logos').lignes.find(x => String(x.id) === String(c.retirer));
+    if (!l) return { ok: false, erreur: 'introuvable' };
+    if (config().logo_fond_fonce === l.url) return { ok: false, erreur: 'logo_actuel' };
+    try { DriveApp.getFileById(l.fichier).setTrashed(true); } catch (err) { console.warn('Fichier introuvable :', l.fichier); }
+    remplacerLignes('_Logos', x => String(x.id) === String(c.retirer), []);
+    return { ok: true, resume: 'logo retiré : ' + (l.nom || l.id) };
+  }
+  if (c.data) {
+    if (!['image/png', 'image/webp'].includes(c.mime)) return { ok: false, erreur: 'format' };
     const octets = Utilities.base64Decode(String(c.data));
     if (!octets.length || octets.length > 2 * 1024 * 1024) return { ok: false, erreur: 'taille' };
     const fichier = dossierPhotos().createFile(Utilities.newBlob(octets, c.mime, `logo-${Date.now()}.${c.mime.split('/')[1]}`));
     fichier.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    url = 'https://lh3.googleusercontent.com/d/' + fichier.getId();
+    const url = 'https://lh3.googleusercontent.com/d/' + fichier.getId();
+    const ss = classeur();
+    if (!ss.getSheetByName('_Logos')) ss.insertSheet('_Logos').appendRow(['id', 'nom', 'url', 'fichier', 'ajoute_le']);
+    enregistrerLigne('_Logos', () => false, { id: Utilities.getUuid().slice(0, 8), nom: String(c.nom || 'Logo').slice(0, 40), url, fichier: fichier.getId(), ajoute_le: Utilities.formatDate(new Date(), FUSEAU, 'yyyy-MM-dd HH:mm') });
+    if (c.publier) publier(url);
+    return { ok: true, url, resume: `logo ajouté : ${c.nom || 'Logo'}${c.publier ? ' (publié)' : ''}` };
   }
-  enregistrerLigne('Config', x => x.cle === 'logo_fond_fonce', { cle: 'logo_fond_fonce', valeur: url, description: "Logo du site sur fond foncé (vide = logo d'origine du site)" });
-  return { ok: true, url, resume: url ? 'nouveau logo' : "logo d'origine" };
+  const valeur = c.retour ? '' : String(c.choisir || '');
+  if (valeur && !/^https:\/\/lh3\.googleusercontent\.com\/d\/[\w-]+$/.test(valeur) && !/^logo\/[\w.-]+\.(webp|png|svg)$/.test(valeur)) return { ok: false, erreur: 'champs' };
+  publier(valeur);
+  return { ok: true, url: valeur, resume: valeur ? 'logo publié : ' + valeur : 'logo par défaut' };
 }
-
 /* ---------- Couleurs du site (Config.theme_*) : responsable seulement ---------- */
 /** c.defaut : retour aux couleurs d'origine (valeurs vidées). Sinon accent, fond, bleu (#rrggbb), fin (date facultative), nom. */
 function couleurs(c, admin) {
