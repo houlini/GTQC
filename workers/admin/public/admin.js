@@ -734,6 +734,11 @@
     $("dlgSignaler").showModal();
   }
   $("signaler").addEventListener("click", ouvrirSignaler);
+  if ($("rafraichir")) $("rafraichir").addEventListener("click", async () => {
+    const b = $("rafraichir"); b.disabled = true; b.textContent = "…";
+    try { if (await charger()) { render(); toast("Données actualisées", "ok"); } }
+    finally { b.disabled = false; b.textContent = "Actualiser"; }
+  });
   $("sigAnnuler").addEventListener("click", () => $("dlgSignaler").close());
   $("sigFichiers").addEventListener("change", e => { if (e.target.files.length) ajouterCapturesSignaler(e.target.files); e.target.value = ""; });
   $("sigApercus").addEventListener("click", e => { const b = e.target.closest("[data-sigdel]"); if (b) { sigImages.splice(+b.dataset.sigdel, 1); apercusSignaler(); } });
@@ -809,7 +814,7 @@
           return `<li class="${on ? "on" : ""}"><div class="logo-fond"><img src="${esc(srcLogo(l.valeur))}" alt="${esc(l.nom)}"></div>
             <div class="logo-info"><b>${esc(l.nom)}</b><span class="muted">${l.site ? "Fourni avec le site" : l.date ? "Ajouté le " + esc(l.date) : ""}</span></div>
             <div class="adm-actions">${on ? `<span class="tag Faite">Logo actuel</span>` : `<button type="button" class="btn ghost petit" data-logochoix="${esc(l.valeur)}">Utiliser ce logo</button>`}
-              ${l.id ? `<button type="button" class="lien" data-logoretire="${esc(l.id)}" data-logoactif="${on ? "1" : ""}">Supprimer</button>` : ""}</div></li>`; }).join("")}</ul>
+              ${l.id ? `<button type="button" class="lien danger" data-logoretire="${esc(l.id)}" data-logoactif="${on ? "1" : ""}">Supprimer</button>` : ""}</div></li>`; }).join("")}</ul>
         <h3>Ajouter un logo</h3>
         ${nouveau ? `<div class="logo-apercus"><figure><figcaption>Aperçu</figcaption><div class="logo-fond"><img src="${esc(nouveau.apercu)}" alt="Nouveau logo"></div><div class="logo-fond petit"><img src="${esc(nouveau.apercu)}" alt="">Taille réelle dans l'en-tête</div></figure></div>
           <div class="adm-actions"><label class="inline">Nom <input id="logoNom" value="${esc(ui.logoNom || "")}" placeholder="ex. Logo Noël" maxlength="40"></label>

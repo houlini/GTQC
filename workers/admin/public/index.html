@@ -1,38 +1,65 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr-CA">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>GTQC Admin</title>
+<link rel="icon" type="image/png" href="https://gtqc.net/assets/img/logo/gtqc-logo-carre-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="admin.css">
 </head>
 <body>
-<header class="adm-top">
-  <div class="adm-brand"><b>GTQC</b> Admin</div>
-  <nav class="adm-tabs" id="tabs" aria-label="Sections">
-    <button type="button" data-tab="manches">Manches</button>
-    <button type="button" data-tab="evenements">Événements</button>
-    <button type="button" data-tab="resultats">Résultats</button>
-    <button type="button" data-tab="grille">Grille</button>
-    <button type="button" data-tab="reserves">Réserves</button>
-    <button type="button" data-tab="pilotes">Pilotes</button>
-    <button type="button" data-tab="vods">VOD</button>
-    <button type="button" data-tab="photos">Captures</button>
-    <button type="button" data-tab="inscriptions">Inscriptions <span class="adm-count" id="nbInscr"></span></button>
-    <button type="button" data-tab="demandes">Demandes <span class="adm-count" id="nbDem"></span></button>
-    <button type="button" data-tab="site">Site</button>
-    <button type="button" data-tab="journal">Journal</button>
-    <button type="button" data-tab="guide">Guide</button>
-  </nav>
-  <button type="button" class="btn ghost petit" id="signaler" title="Signaler une erreur ou demander un changement">Signaler</button>
-  <div class="adm-moi" id="moi"></div>
-</header>
-<div class="adm-demo" id="demo" hidden>Mode démo (local) : données du dépôt, rien n'est enregistré.</div>
-<main class="adm" id="main"><p class="muted">Chargement…</p></main>
+<div class="adm-shell">
+  <header class="adm-top">
+    <div class="adm-brand">
+      <a href="https://gtqc.net" target="_blank" rel="noopener" title="Ouvrir gtqc.net"><b>GTQC</b> Admin</a>
+      <a class="adm-ext" href="https://gtqc.net" target="_blank" rel="noopener" title="Voir le site public">gtqc.net ↗</a>
+    </div>
+    <nav class="adm-tabs" id="tabs" aria-label="Sections">
+      <div class="adm-nav-group">
+        <span class="adm-nav-lbl">Championnat</span>
+        <button type="button" data-tab="manches">Manches</button>
+        <button type="button" data-tab="resultats">Résultats</button>
+        <button type="button" data-tab="grille">Grille</button>
+        <button type="button" data-tab="reserves">Réserves</button>
+        <button type="button" data-tab="pilotes">Pilotes</button>
+      </div>
+      <div class="adm-nav-group">
+        <span class="adm-nav-lbl">Contenu</span>
+        <button type="button" data-tab="evenements">Événements</button>
+        <button type="button" data-tab="vods">VOD</button>
+        <button type="button" data-tab="photos">Captures</button>
+      </div>
+      <div class="adm-nav-group">
+        <span class="adm-nav-lbl">Communauté</span>
+        <button type="button" data-tab="inscriptions">Inscriptions <span class="adm-count" id="nbInscr"></span></button>
+        <button type="button" data-tab="demandes">Demandes <span class="adm-count" id="nbDem"></span></button>
+      </div>
+      <div class="adm-nav-group">
+        <span class="adm-nav-lbl">Configuration</span>
+        <button type="button" data-tab="site">Site</button>
+        <button type="button" data-tab="journal">Journal</button>
+        <button type="button" data-tab="guide">Guide</button>
+      </div>
+    </nav>
+    <div class="adm-foot">
+      <div class="adm-foot-btns">
+        <button type="button" class="btn ghost petit" id="rafraichir" title="Recharger les données du classeur">Actualiser</button>
+        <button type="button" class="btn ghost petit" id="signaler" title="Signaler une erreur ou demander un changement">Signaler</button>
+      </div>
+      <div class="adm-moi" id="moi"></div>
+    </div>
+  </header>
+
+  <div class="adm-body">
+    <div class="adm-demo" id="demo" hidden>Mode démo (local) : données du dépôt, rien n'est enregistré.</div>
+    <main class="adm" id="main"><p class="muted">Chargement…</p></main>
+  </div>
+</div>
+
 <div class="adm-toast" id="toast" role="status" aria-live="polite" hidden></div>
 <dialog class="adm-dlg" id="dlgSignaler" aria-labelledby="dlgTitre">
   <form method="dialog" id="fSignaler" class="adm">
@@ -48,8 +75,10 @@
       <label class="drop" id="sigDrop"><input type="file" id="sigFichiers" accept="image/jpeg,image/png,image/webp" multiple hidden>
         <b>Captures d'écran (facultatif, 5 au plus)</b><span>Glisse-les ici, clique pour les choisir ou colle-les (Ctrl+V)</span></label>
       <div class="sig-apercus" id="sigApercus"></div>
-    </div>    <div class="adm-actions"><button class="btn" type="submit" value="envoyer">Envoyer</button><button class="btn ghost" type="button" id="sigAnnuler">Annuler</button></div>
+    </div>
+    <div class="adm-actions"><button class="btn" type="submit" value="envoyer">Envoyer</button><button class="btn ghost" type="button" id="sigAnnuler">Annuler</button></div>
   </form>
-</dialog><script src="admin.js"></script>
+</dialog>
+<script src="admin.js"></script>
 </body>
 </html>
