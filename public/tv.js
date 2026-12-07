@@ -21,7 +21,8 @@
   };
   const nombre = new Intl.NumberFormat("fr-CA");
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const avatar = c => { const i = el("img"); i.src = G.IMG + (c.avatar || "casques/casque-avatar.jpg"); i.alt = nomDe(c); i.loading = "lazy"; return i; };
+  const avatarSrc = a => !a ? G.IMG + "casques/casque-avatar.jpg" : /^https:\/\/lh3\./.test(a) ? a + "=s0" : /^https?:/.test(a) ? a : G.IMG + a;
+  const avatar = c => { const i = el("img"); i.src = avatarSrc(c.avatar); i.alt = nomDe(c); i.loading = "lazy"; return i; };
   const enDirect = c => c.live && c.gtqc;
   const lobbyTxt = l => l === "R" ? "Réserve" : l ? "Division " + l.slice(1) : "";
   const depuis = iso => { const min = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000)); return min < 60 ? min + " min" : Math.floor(min / 60) + " h " + String(min % 60).padStart(2, "0"); };

@@ -540,17 +540,29 @@
     const entete = (cle, lib) => `<th aria-sort="${tri.cle === cle ? (tri.sens > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="tri${tri.cle === cle ? " on" : ""}" data-ptri="${cle}">${lib}${tri.cle === cle ? (tri.sens > 0 ? " ▲" : " ▼") : ""}</button></th>`;
     const filtresActifs = q || filtre !== "tous" || actifF !== "tous";
     const p = ui.pilote === "nouveau" ? {} : D.Pilotes.find(x => x.pilote_id === ui.pilote);
+    const avVal = ui.pAvatar !== undefined ? ui.pAvatar : (p ? p.avatar || "" : "");
     return `<div class="adm-head"><h1>Pilotes <small>${D.Pilotes.length}</small></h1><div class="adm-actions"><button type="button" class="btn" data-pnew>+ Nouveau pilote</button></div></div>
       <p class="muted">Cet onglet est publié : pseudo et PSN seulement, aucun nom réel ni courriel. Le PSN aide à reconnaître les captures de résultats ; la chaîne Twitch fait apparaître le pilote sur la page LIVE.</p>
       ${ui.pilote ? `<form class="adm-card" id="fPilote"><h2>${p.pilote_id ? "Modifier " + esc(p.pseudo) : "Nouveau pilote"}</h2><input type="hidden" name="pilote_id" value="${esc(p.pilote_id || "")}">
         <div class="adm-grid">${champ("pseudo", "Pseudo (Discord)", p.pseudo, "text", "required")}${champ("numero", "Numéro", p.numero, "number")}${champ("region", "Région", p.region)}
           <label>Contrôle<select name="controle">${options([["Volant", "Volant"], ["Manette", "Manette"]], p.controle, "?")}</select></label>${champ("driver_rating", "Driver Rating", p.driver_rating)}
-          ${champ("psn", "PSN (plusieurs : séparer par /)", p.psn)}${champ("twitch", "Chaîne Twitch", p.twitch, "text", 'placeholder="nom ou twitch.tv/nom"')}${champ("avatar", "Avatar (fichier ajouté au site par le webmestre)", p.avatar, "text", 'placeholder="vide = casque GTQC"')}
+          ${champ("psn", "PSN (plusieurs : séparer par /)", p.psn)}${champ("twitch", "Chaîne Twitch", p.twitch, "text", 'placeholder="nom ou twitch.tv/nom"')}
           <label>Actif<select name="actif">${options([["TRUE", "Oui"], ["FALSE", "Non"]], no(p.actif) ? "FALSE" : "TRUE")}</select></label>
           ${(() => { const e = engagements().find(y => y.pilote_id === p.pilote_id) || {};
             return `<label>Rôle en ${esc(saison)}<select name="role">${options([["Titulaire", "Titulaire"], ["Réserve", "Réserve"], ["Retiré", "Parti en cours de saison"], ["Inactif", "Inactif"]], e.role, "Pas inscrit")}</select></label>
             <label>Lobby (titulaire)<select name="lobby">${options([["D1", "Lobby 1"], ["D2", "Lobby 2"]], e.role === "Titulaire" ? lobbyDe(p.pilote_id) : "", "Choisir")}</select></label>
             <label>Classement public<select name="classement">${options(CLASSEMENT, e.classement || "")}</select></label>`; })()}
+          <div class="wide pilote-avatar">
+            <img id="pAvatarImg" src="${esc(srcAvatar(avVal))}" alt="Avatar">
+            <div class="pilote-avatar-in">
+              <span class="pilote-avatar-lbl">Avatar du pilote <small class="muted">(carré, recadré automatiquement)</small></span>
+              <div class="adm-actions">
+                <label class="btn ghost petit file">Choisir une image…<input type="file" id="pAvatarFichier" accept="image/jpeg,image/png,image/webp" hidden></label>
+                <button type="button" class="lien danger" data-psansavatar ${avVal ? "" : "hidden"}>Revenir au casque GTQC</button>
+                <span class="muted" id="pAvatarEtat"></span>
+              </div>
+            </div>
+          </div>
           <label class="wide">Bio<textarea name="bio" rows="2">${esc(p.bio || "")}</textarea></label></div>
         <div class="adm-actions"><button class="btn" type="submit">Enregistrer</button><button class="btn ghost" type="button" data-pcancel>Annuler</button></div></form>` : ""}
       <div class="adm-actions filtres"><input type="search" id="q" placeholder="Rechercher (pseudo, PSN, Twitch)" value="${esc(ui.q || "")}">
@@ -560,6 +572,45 @@
       <table class="adm-table"><thead><tr>${entete("pseudo", "Pseudo")}${entete("psn", "PSN")}${entete("lobby", "Groupe")}${entete("controle", "Contrôle")}${entete("dr", "DR")}${entete("twitch", "Twitch")}${entete("actif", "Actif")}<th></th></tr></thead><tbody>
       ${ps.map(x => { return `<tr><td>${esc(x.pseudo)}</td><td>${esc(x.psn || "")}</td><td>${esc(groupe(x).lib)}</td><td>${esc(x.controle || "")}</td><td>${esc(x.driver_rating || "")}</td>
         <td>${x.twitch ? `<a href="https://www.twitch.tv/${esc(x.twitch)}" target="_blank" rel="noopener">${esc(x.twitch)}</a>` : ""}</td><td>${no(x.actif) ? "Non" : "Oui"}</td><td><button type="button" class="lien" data-pedit="${esc(x.pilote_id)}">Modifier</button></td></tr>`; }).join("") || `<tr><td colspan="8" class="muted">Aucun pilote ne correspond aux filtres.</td></tr>`}</tbody></table>`;
+  }
+
+  /* ---------- Avatar pilote ---------- */
+  const AVATAR_DEFAUT = "https://gtqc.net/assets/img/casques/casque-avatar.jpg";
+  const srcAvatar = v => !v ? AVATAR_DEFAUT : /^https:\/\/lh3\./.test(v) ? `${v}=s0` : /^https?:|^data:/.test(v) ? v : "https://gtqc.net/assets/img/" + v;
+  function apercuAvatar() {
+    const img = $("pAvatarImg"); if (img) img.src = srcAvatar(ui.pAvatar);
+    const btn = document.querySelector("[data-psansavatar]"); if (btn) btn.hidden = !ui.pAvatar;
+  }
+  function preparerAvatar(fichier) {
+    return new Promise((ok, ko) => {
+      const img = new Image(), url = URL.createObjectURL(fichier);
+      img.onload = () => {
+        const cote = Math.min(img.naturalWidth || 512, img.naturalHeight || 512);
+        const sx = Math.round(((img.naturalWidth || cote) - cote) / 2), sy = Math.round(((img.naturalHeight || cote) - cote) / 2);
+        const taille = Math.min(512, cote), c = document.createElement("canvas");
+        c.width = taille; c.height = taille;
+        c.getContext("2d").drawImage(img, sx, sy, cote, cote, 0, 0, taille, taille);
+        URL.revokeObjectURL(url);
+        const estPng = fichier.type === "image/png" || fichier.type === "image/webp";
+        const mime = estPng ? "image/png" : "image/jpeg";
+        const data = estPng ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", 0.9);
+        ok({ data: data.split(",")[1], mime, apercu: data });
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); ko(new Error(fichier.name)); };
+      img.src = url;
+    });
+  }
+  async function envoyerAvatarPilote(fichier) {
+    if (!/^image\/(jpeg|png|webp)$/.test(fichier.type)) return toast("Choisis une image JPEG, PNG ou WebP.", "err");
+    const etat = $("pAvatarEtat"); if (etat) etat.textContent = "Envoi…";
+    try {
+      const img = await preparerAvatar(fichier);
+      if (demo) { ui.pAvatar = img.apercu; apercuAvatar(); if (etat) etat.textContent = ""; return toast("Mode démo : avatar affiché, rien n'est enregistré.", "warn"); }
+      const r = await envoyer("evenementImage", { data: img.data, mime: img.mime }, "Avatar", { recharger: false });
+      if (!r.ok) { if (etat) etat.textContent = ""; return; }
+      ui.pAvatar = r.url; apercuAvatar(); if (etat) etat.textContent = "";
+      toast("Avatar envoyé : clique Enregistrer pour l'associer au pilote.", "ok");
+    } catch (err) { if (etat) etat.textContent = ""; toast("Image illisible : " + err.message, "err"); }
   }
 
   /* ---------- VOD ---------- */
@@ -940,6 +991,7 @@
     if (t.id === "logoNom") { ui.logoNom = t.value; return; }
     if (t.id === "logoFichier" && t.files.length) { preparerLogo(t.files[0]).then(l => { ui.logoNouveau = l; render(); }).catch(err => toast("Image illisible : " + err.message, "err")); t.value = ""; return; }
     if (t.id === "evImage" && t.files.length) { envoyerImageEvenement(t.files[0]); t.value = ""; return; }
+    if (t.id === "pAvatarFichier" && t.files.length) { envoyerAvatarPilote(t.files[0]); t.value = ""; return; }
     const ph = t.closest("[data-ph]");
     if (ph && t.dataset.k) { ui.phB.lignes[+ph.dataset.ph][t.dataset.k] = t.type === "checkbox" ? t.checked : t.value; return; }
     if (t.id === "fi") { ui.fi = t.value; return render(); }
@@ -1149,9 +1201,10 @@
     }
     if (d.ptri) { const tr = ui.ptri || { cle: "pseudo", sens: 1 }; ui.ptri = { cle: d.ptri, sens: tr.cle === d.ptri ? -tr.sens : 1 }; return render(); }
     if ("pfreset" in d) { ui.q = ""; ui.pf = ui.pa = "tous"; return render(); }
-    if ("pnew" in d) { ui.pilote = "nouveau"; return render(); }
-    if (d.pedit) { ui.pilote = d.pedit; render(); return $("fPilote").scrollIntoView({ behavior: "smooth" }); }
-    if ("pcancel" in d) { ui.pilote = null; return render(); }
+    if ("pnew" in d) { ui.pilote = "nouveau"; ui.pAvatar = undefined; return render(); }
+    if (d.pedit) { ui.pilote = d.pedit; ui.pAvatar = undefined; render(); return $("fPilote").scrollIntoView({ behavior: "smooth" }); }
+    if ("pcancel" in d) { ui.pilote = null; ui.pAvatar = undefined; return render(); }
+    if ("psansavatar" in d) { ui.pAvatar = ""; return apercuAvatar(); }
     if (t.id === "ajVod") { ui.vodB.lignes.push({ categorie_id: "", titre: "", url: "", publier: true }); return render(); }
     if (d.vdel) { ui.vodB.lignes.splice(+d.vdel, 1); return render(); }
     if (d.phm) { ui.ph = d.phm; ui.phB = null; return render(); }
@@ -1216,7 +1269,8 @@
     }
     if (f.id === "fPilote") {
       const { role, lobby, classement, ...reste } = v;
-      const p = { ...reste, actif: v.actif === "TRUE" };
+      const exP = D.Pilotes.find(x => x.pilote_id === v.pilote_id) || {};
+      const p = { ...reste, actif: v.actif === "TRUE", avatar: ui.pAvatar !== undefined ? ui.pAvatar : (exP.avatar || "") };
       if (!p.pilote_id) {
         delete p.pilote_id;
         const doublon = D.Pilotes.find(x => x.pilote_id === slug(p.pseudo) || norm(x.pseudo) === norm(p.pseudo));
@@ -1242,7 +1296,7 @@
           if (changeClasse) e.classement = classement || "";
           await envoyer("engagement", { engagement: { saison_id: saison, pilote_id: id, ...e } }, `${p.pseudo} : ${changeRole ? role + (role === "Titulaire" ? " Lobby " + lobby.slice(1) : "") : "classement " + libClasse(classement)}`);
         }
-        ui.pilote = null; render();
+        ui.pilote = null; ui.pAvatar = undefined; render();
       })();
     }
   });

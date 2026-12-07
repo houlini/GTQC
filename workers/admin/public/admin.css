@@ -237,3 +237,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .logo-biblio .logo-fond img { height: 64px; max-width: 100%; object-fit: contain; }
 .logo-info { display: grid; gap: 2px; }
 .logo-info .muted { font-size: 13px; }
+/* Pilote : sélecteur d'avatar */
+.pilote-avatar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 14px; background: var(--navy); border: 1px solid var(--line); border-radius: 12px; }
+.pilote-avatar img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 2px solid var(--line); background: var(--navy-2); flex: none; }
+.pilote-avatar-in { display: grid; gap: 8px; flex: 1; min-width: 200px; }
+.pilote-avatar-lbl { font-size: 13px; font-weight: 600; color: var(--ink); }

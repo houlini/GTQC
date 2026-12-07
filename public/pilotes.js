@@ -7,10 +7,11 @@
   const ordTxt = n => String(n) === "1" ? "1er" : `${n}e`;
   const pl = (n, s, p) => Math.abs(Number(n) || 0) > 1 ? p : s;
 
-  // Avatar : colonne Pilotes.avatar (chemin sous assets/img/) si présente, sinon le casque GTQC × Vacecraft
+  // Avatar : colonne Pilotes.avatar (adresse Drive ou chemin sous assets/img/), sinon le casque GTQC × Vacecraft
+  const avatarSrc = own => !own ? G.IMG + "casques/casque-avatar.jpg" : /^https:\/\/lh3\./.test(own) ? own + "=s0" : /^https?:/.test(own) ? own : G.IMG + own;
   const avatar = id => {
     const own = (G.pilots[id] || {}).avatar;
-    return `<img class="avatar${own ? "" : " default"}" src="${G.IMG + esc(own || "casques/casque-avatar.jpg")}" alt="${esc(G.name(id))}" loading="lazy">`;
+    return `<img class="avatar${own ? "" : " default"}" src="${esc(avatarSrc(own))}" alt="${esc(G.name(id))}" loading="lazy">`;
   };
 
   // ---------- Données d'une saison
