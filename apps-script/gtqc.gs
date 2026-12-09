@@ -657,6 +657,15 @@ function logo(c) {
     remplacerLignes('_Logos', x => String(x.id) === String(c.retirer), []);
     return { ok: true, resume: 'logo supprimé : ' + (l.nom || l.id) };
   }
+  // Logo fourni avec le site : son fichier est dans le dépôt, il est seulement retiré de la liste (Config.logos_masques)
+  if (c.masquer || c.remettre) {
+    if (c.masquer && !/^logo\/[\w.-]+\.(webp|png|svg)$/.test(c.masquer)) return { ok: false, erreur: 'champs' };
+    const cfg = config();
+    if (c.masquer && cfg.logo_fond_fonce === c.masquer) publier('');
+    const masques = c.remettre ? [] : String(cfg.logos_masques || '').split(',').filter(v => v && v !== c.masquer).concat(c.masquer);
+    enregistrerLigne('Config', x => x.cle === 'logos_masques', { cle: 'logos_masques', valeur: masques.join(','), description: "Logos fournis avec le site retirés de la bibliothèque de l'admin" });
+    return { ok: true, resume: c.remettre ? 'logos du site remis' : 'logo supprimé : ' + c.masquer };
+  }
   if (c.data) {
     if (!['image/png', 'image/webp'].includes(c.mime)) return { ok: false, erreur: 'format' };
     const octets = Utilities.base64Decode(String(c.data));

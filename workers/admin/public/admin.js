@@ -855,7 +855,8 @@
   ];
   function vueSite() {
     const actuel = cfg().logo_fond_fonce || "", nouveau = ui.logoNouveau;
-    const logos = [...LOGOS_SITE.map(l => ({ ...l, site: true })), ...(D._Logos || []).map(l => ({ valeur: l.url, nom: l.nom || "Logo", id: l.id, date: l.ajoute_le }))];
+    const masques = String(cfg().logos_masques || "").split(",").filter(Boolean);
+    const logos = [...LOGOS_SITE.filter(l => !masques.includes(l.valeur) || l.valeur === actuel).map(l => ({ ...l, site: true })),...(D._Logos || []).map(l => ({ valeur: l.url, nom: l.nom || "Logo", id: l.id, date: l.ajoute_le }))];
     // Un logo publié qui n'est plus dans la liste (ancien envoi) reste visible pour pouvoir le remplacer
     if (actuel && !logos.some(l => l.valeur === actuel)) logos.push({ valeur: actuel, nom: "Logo envoyé (avant la bibliothèque)" });
     return `<div class="adm-head"><h1>Site</h1></div>
@@ -865,7 +866,10 @@
           return `<li class="${on ? "on" : ""}"><div class="logo-fond"><img src="${esc(srcLogo(l.valeur))}" alt="${esc(l.nom)}"></div>
             <div class="logo-info"><b>${esc(l.nom)}</b><span class="muted">${l.site ? "Fourni avec le site" : l.date ? "Ajouté le " + esc(l.date) : ""}</span></div>
             <div class="adm-actions">${on ? `<span class="tag Faite">Logo actuel</span>` : `<button type="button" class="btn ghost petit" data-logochoix="${esc(l.valeur)}">Utiliser ce logo</button>`}
-              ${l.id ? `<button type="button" class="lien danger" data-logoretire="${esc(l.id)}" data-logoactif="${on ? "1" : ""}">Supprimer</button>` : ""}</div></li>`; }).join("")}</ul>
+              ${l.id ? `<button type="button" class="lien danger" data-logoretire="${esc(l.id)}" data-logoactif="${on ? "1" : ""}">Supprimer</button>`
+                : l.valeur ? `<button type="button" class="lien danger" data-logomasque="${esc(l.valeur)}" data-logosite="${l.site ? "1" : ""}" data-logoactif="${on ? "1" : ""}">Supprimer</button>`
+                : `<span class="muted">Logo par défaut</span>`}</div></li>`; }).join("")}</ul>
+        ${masques.length ? `<div><button type="button" class="lien" data-logoremet>Remettre les logos du site supprimés (${masques.length})</button></div>` : ""}
         <h3>Ajouter un logo</h3>
         ${nouveau ? `<div class="logo-apercus"><figure><figcaption>Aperçu</figcaption><div class="logo-fond"><img src="${esc(nouveau.apercu)}" alt="Nouveau logo"></div><div class="logo-fond petit"><img src="${esc(nouveau.apercu)}" alt="">Taille réelle dans l'en-tête</div></figure></div>
           <div class="adm-actions"><label class="inline">Nom <input id="logoNom" value="${esc(ui.logoNom || "")}" placeholder="ex. Logo Noël" maxlength="40"></label>
@@ -1068,6 +1072,12 @@
       const l = d.logochoix; if (!confirm("Utiliser ce logo sur tout le site ?")) return;
       return envoyer("logo", { choisir: l }, "Logo");
     }
+    if (d.logomasque) {
+      if (!confirm(`Supprimer ce logo ?${d.logoactif ? " Il est en ligne : le site reviendra au logo par défaut." : ""}${d.logosite ? " Il est fourni avec le site : tu pourras le remettre." : ""}`)) return;
+      // Ancien envoi hors bibliothèque : le logo par défaut le remplace et il disparaît de la liste
+      return envoyer("logo", d.logosite ? { masquer: d.logomasque } : { choisir: "" }, "Logo supprimé");
+    }
+    if ("logoremet" in d) return envoyer("logo", { remettre: true }, "Logos du site remis");
     if (d.logoretire) {
       const msg = d.logoactif ? "Supprimer ce logo actif ? Le site reviendra au logo par défaut et le fichier ira à la corbeille de Drive." : "Supprimer ce logo de la bibliothèque ? Le fichier ira à la corbeille de Drive.";
       if (!confirm(msg)) return;
