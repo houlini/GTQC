@@ -189,6 +189,33 @@ window.GT = (() => {
   }
   const seasonsOf = id => seasons.filter(s => D.Engagements.some(e => e.saison_id === s.saison_id && e.pilote_id === id) || D.Resultats.some(r => r.pilote_id === id && r.course_id.startsWith(s.saison_id)));
 
+  // ---------- Icône de l'onglet : le logo choisi dans l'admin, centré dans un carré aux couleurs du site.
+  // Logo par défaut : l'écusson écrit dans les pages reste. L'icône est mémorisée pour chargeur.js (pages suivantes).
+  function iconeOnglet(src) {
+    const garder = v => { try { v ? localStorage.setItem("gtqcIcone", v) : localStorage.removeItem("gtqcIcone"); } catch (e) {} };
+    if (!src) {
+      garder("");
+      document.querySelectorAll('link[rel="icon"]').forEach(l => { l.href = IMG + "logo/gtqc-logo-carre-512.png"; });
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = "anonymous";   // logo dans Drive : sans ça, le dessin ne peut pas être relu
+    img.onload = () => {
+      try {
+        const n = 128, c = document.createElement("canvas"), g = c.getContext("2d");
+        c.width = c.height = n;
+        g.fillStyle = theme.fond || "#00162B";
+        g.beginPath(); g.roundRect(0, 0, n, n, 24); g.fill();
+        const k = Math.min((n - 8) / img.naturalWidth, (n - 8) / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+        g.drawImage(img, (n - w) / 2, (n - h) / 2, w, h);
+        const url = c.toDataURL("image/png");
+        document.querySelectorAll('link[rel="icon"]').forEach(l => { l.type = "image/png"; l.href = url; });
+        garder(url);
+      } catch (e) { console.warn("Icône d'onglet :", e.message); }
+    };
+    img.src = src;
+  }
+
   // ---------- En-tête et pied de page
   function chrome() {
     // Sur fond marine : version sans fond blanc, avec halo jaune (outils/logo_gtqc_fonce.py)
@@ -196,6 +223,7 @@ window.GT = (() => {
     const logoCfg = cfg.logo_fond_fonce || "logo/gtqc-logo-fonce-web.webp";
     $("logo").src = /^https:\/\/lh3\./.test(logoCfg) ? logoCfg + "=s0" : /^https?:/.test(logoCfg) ? logoCfg : IMG + logoCfg;
     if ($("logo2")) $("logo2").src = $("logo").src;
+    iconeOnglet(cfg.logo_fond_fonce ? $("logo").src : "");
     if ($("partners")) $("partners").innerHTML = D.Sponsors.filter(s => yes(s.afficher)).sort((a, b) => a.ordre - b.ordre).map(s => {
       const logo = s.logo_fond_fonce || s.logo;
       const inner = logo ? `<img src="${IMG + esc(logo)}" alt="${esc(s.nom)}">` : `<span class="txt">${esc(s.nom)}</span>`;

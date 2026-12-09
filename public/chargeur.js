@@ -7,6 +7,12 @@
   const API = "https://api.gtqc.net";
   window.GTQC_API = API;
 
+  // Icône d'onglet du logo choisi dans l'admin, mémorisée à la page précédente (commun.js → iconeOnglet)
+  try {
+    const icone = localStorage.getItem("gtqcIcone");
+    if (icone) document.querySelectorAll('link[rel="icon"]').forEach(l => { l.href = icone; });
+  } catch (e) {}
+
   const moi = document.currentScript;
   const scripts = (moi.dataset.scripts || "commun.js").split(/\s+/).filter(Boolean);
   const charger = src => new Promise((ok, ko) => {
