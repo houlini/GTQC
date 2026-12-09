@@ -28,7 +28,7 @@
   };
   scripts.forEach(src => prechargement(src, "script"));
   const IMG = /\/public\//.test(location.pathname) || location.protocol === "file:" ? "../assets/img/" : "assets/img/";
-  prechargement(IMG + "logo/gtqc-logo-fonce-web.webp", "image");
+  prechargement(IMG + "logo/gtqc-logo-classique-web.webp", "image");
 
   const depuisApi = async () => {
     if (!API) throw new Error("pas d'API");

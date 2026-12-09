@@ -190,7 +190,7 @@ window.GT = (() => {
   const seasonsOf = id => seasons.filter(s => D.Engagements.some(e => e.saison_id === s.saison_id && e.pilote_id === id) || D.Resultats.some(r => r.pilote_id === id && r.course_id.startsWith(s.saison_id)));
 
   // ---------- Icône de l'onglet : le logo choisi dans l'admin, centré dans un carré aux couleurs du site.
-  // Logo par défaut : l'écusson écrit dans les pages reste. L'icône est mémorisée pour chargeur.js (pages suivantes).
+  // Logo par défaut (classique) : l'icône écrite dans les pages reste, c'est le même logo. L'icône est mémorisée pour chargeur.js (pages suivantes).
   function iconeOnglet(src) {
     const garder = v => { try { v ? localStorage.setItem("gtqcIcone", v) : localStorage.removeItem("gtqcIcone"); } catch (e) {} };
     if (!src) {
@@ -220,10 +220,10 @@ window.GT = (() => {
   function chrome() {
     // Sur fond marine : version sans fond blanc, avec halo jaune (outils/logo_gtqc_fonce.py)
     // Logo choisi dans l'admin (onglet Site : adresse Drive) ou fichier du site
-    const logoCfg = cfg.logo_fond_fonce || "logo/gtqc-logo-fonce-web.webp";
+    const LOGO_DEFAUT = "logo/gtqc-logo-classique-web.webp", logoCfg = cfg.logo_fond_fonce || LOGO_DEFAUT;
     $("logo").src = /^https:\/\/lh3\./.test(logoCfg) ? logoCfg + "=s0" : /^https?:/.test(logoCfg) ? logoCfg : IMG + logoCfg;
     if ($("logo2")) $("logo2").src = $("logo").src;
-    iconeOnglet(cfg.logo_fond_fonce ? $("logo").src : "");
+    iconeOnglet(logoCfg === LOGO_DEFAUT ? "" : $("logo").src);
     if ($("partners")) $("partners").innerHTML = D.Sponsors.filter(s => yes(s.afficher)).sort((a, b) => a.ordre - b.ordre).map(s => {
       const logo = s.logo_fond_fonce || s.logo;
       const inner = logo ? `<img src="${IMG + esc(logo)}" alt="${esc(s.nom)}">` : `<span class="txt">${esc(s.nom)}</span>`;

@@ -32,6 +32,8 @@ async function servir(env, request, url, chemin) {
   res.headers.set('X-Content-Type-Options', 'nosniff');
   res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.headers.set('X-Frame-Options', 'SAMEORIGIN');
+  // Images publiques : l'admin (autre domaine) en dessine son icône d'onglet
+  if (chemin.startsWith('/assets/')) res.headers.set('Access-Control-Allow-Origin', '*');
   return res;
 }
 

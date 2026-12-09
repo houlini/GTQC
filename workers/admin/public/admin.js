@@ -39,6 +39,7 @@
     }
     for (const k of ["Vods", "Photos", "_PSN", "Grilles", "Remplacements", "_Inscriptions", "_Journal", "_Demandes", "_Demandes_Messages", "_Logos", "Engagements", "Penalites", "Manches_Categories"]) D[k] = D[k] || [];
     saison = saison || cfg().saison_courante || "S02";
+    iconeOnglet();
     return true;
   }
   // Codes renvoyés par le Worker ou Apps Script → phrase pour l'admin
@@ -844,18 +845,38 @@
     } catch (err) { bouton.disabled = false; bouton.textContent = "Réessayer"; toast("Captures illisibles : " + err.message, "err"); }
   }
   /* ---------- Site : logo (Config.logo_fond_fonce) ---------- */
-  const LOGO_ORIGINE = "https://gtqc.net/assets/img/logo/gtqc-logo-fonce-web.webp";
+  const LOGO_DEFAUT = "logo/gtqc-logo-classique-web.webp", LOGO_ORIGINE = "https://gtqc.net/assets/img/" + LOGO_DEFAUT;
+  // Logo publié ; '' = logo par défaut (aussi quand il a été choisi par son chemin)
+  const logoActuel = () => { const v = cfg().logo_fond_fonce || ""; return v === LOGO_DEFAUT ? "" : v; };
+  /** Icône de l'onglet de l'admin : le même logo que le site, dans un carré de sa couleur de fond (comme public/commun.js). */
+  function iconeOnglet() {
+    const liens = document.querySelectorAll('link[rel="icon"]'), v = logoActuel(), c0 = cfg();
+    if (!v) return liens.forEach(l => { l.href = "https://gtqc.net/assets/img/logo/gtqc-logo-carre-512.png"; });
+    const src = srcLogo(v), img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const n = 128, c = document.createElement("canvas"), g = c.getContext("2d"), finie = c0.theme_fin && String(c0.theme_fin).slice(0, 10) < new Date().toISOString().slice(0, 10);
+      c.width = c.height = n;
+      g.fillStyle = !finie && /^#[0-9a-f]{6}$/i.test(c0.theme_fond || "") ? c0.theme_fond : "#00162B";
+      g.beginPath(); g.roundRect(0, 0, n, n, 24); g.fill();
+      const k = Math.min((n - 8) / img.naturalWidth, (n - 8) / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+      g.drawImage(img, (n - w) / 2, (n - h) / 2, w, h);
+      liens.forEach(l => { l.href = c.toDataURL("image/png"); });
+    };
+    img.onerror = () => liens.forEach(l => { l.href = src; });
+    img.src = src + (src.startsWith("https://gtqc.net/") ? "?icone" : "");   // copie en cache à part, avec l'en-tête CORS
+  }
   const srcLogo = v => !v ? LOGO_ORIGINE : /^https:\/\/lh3\./.test(v) ? `${v}=s0` : /^https?:|^data:/.test(v) ? v : "https://gtqc.net/assets/img/" + v;
   // Logos fournis avec le site (dans le dépôt, assets/img/logo/) ; valeur '' = logo par défaut
   const LOGOS_SITE = [
-    { valeur: "", nom: "Nouveau logo horizontal (2026)" },
+    { valeur: "", nom: "Logo classique" },
+    { valeur: "logo/gtqc-logo-fonce-web.webp", nom: "Nouveau logo horizontal (2026)" },
     { valeur: "logo/gtqc-badge-v2-web.webp", nom: "Nouveau blason / écusson (2026)" },
     { valeur: "logo/gtqc-logo-classique-3d.png", nom: "Logo classique 3D (2026)" },
-    { valeur: "logo/gtqc-logo-classique-web.webp", nom: "Logo classique" },
   ];
   function vueSite() {
-    const actuel = cfg().logo_fond_fonce || "", nouveau = ui.logoNouveau;
-    const masques = String(cfg().logos_masques || "").split(",").filter(Boolean);
+    const actuel = logoActuel(), nouveau = ui.logoNouveau;
+    const masques = String(cfg().logos_masques || "").split(",").filter(v => v && v !== LOGO_DEFAUT);
     const logos = [...LOGOS_SITE.filter(l => !masques.includes(l.valeur) || l.valeur === actuel).map(l => ({ ...l, site: true })),...(D._Logos || []).map(l => ({ valeur: l.url, nom: l.nom || "Logo", id: l.id, date: l.ajoute_le }))];
     // Un logo publié qui n'est plus dans la liste (ancien envoi) reste visible pour pouvoir le remplacer
     if (actuel && !logos.some(l => l.valeur === actuel)) logos.push({ valeur: actuel, nom: "Logo envoyé (avant la bibliothèque)" });
